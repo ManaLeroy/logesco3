@@ -9,7 +9,7 @@ class LoGeScoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LoGeSco 3.0',
+      title: 'LoGeSco',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
@@ -89,13 +89,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Icon(Icons.school, size: 72, color: Color(0xFF1565C0)),
                   const SizedBox(height: 12),
                   const Text(
-                    'LoGeSco 3.0',
+                    'LoGeSco',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
                   ),
                   const Text(
                     'Gestion des notes scolaires',
                     textAlign: TextAlign.center,
+                  ),
+                  const Text(
+                    'Version 3.0',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey, fontSize: 13),
                   ),
                   const SizedBox(height: 28),
                   SegmentedButton<LoginMode>(
