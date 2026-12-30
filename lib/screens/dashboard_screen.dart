@@ -40,28 +40,39 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                children: [
-                  for (final (icon, label) in items)
-                    Card(
-                      child: InkWell(
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('$label : bientôt disponible')),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final cols = c.maxWidth > 1000 ? 3 : (c.maxWidth > 600 ? 3 : 2);
+                  final rows = (items.length / cols).ceil();
+                  const spacing = 12.0;
+                  final w = (c.maxWidth - spacing * (cols - 1)) / cols;
+                  final h = (c.maxHeight - spacing * (rows - 1)) / rows;
+                  return GridView.count(
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: cols,
+                    mainAxisSpacing: spacing,
+                    crossAxisSpacing: spacing,
+                    childAspectRatio: w / h,
+                    children: [
+                      for (final (icon, label) in items)
+                        Card(
+                          child: InkWell(
+                            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('$label : bientôt disponible')),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(icon, size: 44, color: const Color(0xFF1565C0)),
+                                const SizedBox(height: 10),
+                                Text(label, textAlign: TextAlign.center),
+                              ],
+                            ),
+                          ),
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(icon, size: 44, color: const Color(0xFF1565C0)),
-                            const SizedBox(height: 10),
-                            Text(label, textAlign: TextAlign.center),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
           ],
