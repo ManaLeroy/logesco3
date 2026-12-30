@@ -86,21 +86,29 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.school, size: 72, color: Color(0xFF1565C0)),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'LoGeSco',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        children: [
+                          Icon(Icons.school, size: 72, color: Color(0xFF1565C0)),
+                          Text(
+                            'v-3.0',
+                            style: TextStyle(color: Colors.grey, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                      SizedBox(width: 14),
+                      Padding(
+                        padding: EdgeInsets.only(top: 18),
+                        child: Text(
+                          'LoGeSco',
+                          style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ],
                   ),
-                  const Text(
-                    'Gestion des notes scolaires',
-                    textAlign: TextAlign.center,
-                  ),
-                  const Text(
-                    'Version 3.0',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey, fontSize: 13),
                   ),
                   const SizedBox(height: 28),
                   SegmentedButton<LoginMode>(
