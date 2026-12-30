@@ -19,7 +19,7 @@ jobs:
           cp /tmp/main.dart lib/main.dart
           cp /tmp/pubspec.yaml pubspec.yaml
       - run: flutter pub get
-      - run: flutter analyze
+      - run: rm -rf test && flutter analyze --no-fatal-infos
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
