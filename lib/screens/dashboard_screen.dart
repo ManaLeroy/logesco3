@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 class DashboardScreen extends StatelessWidget {
   final String modeLabel;
-  const DashboardScreen({super.key, required this.modeLabel});
+  final String anneeScolaire;
+  final String etablissement;
+  const DashboardScreen({super.key, required this.modeLabel, required this.anneeScolaire, required this.etablissement});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class DashboardScreen extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.admin_panel_settings, size: 36),
                 title: Text(modeLabel),
-                subtitle: const Text('Année scolaire 2026-2027'),
+                subtitle: Text('$etablissement\nAnnée scolaire $anneeScolaire'),
               ),
             ),
             const SizedBox(height: 16),
@@ -52,7 +54,7 @@ class DashboardScreen extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(icon, size: 44, color: const Color(0xFF0B8A2A)),
+                            Icon(icon, size: 44, color: const Color(0xFF1565C0)),
                             const SizedBox(height: 10),
                             Text(label, textAlign: TextAlign.center),
                           ],

@@ -12,7 +12,7 @@ class LoGeScoApp extends StatelessWidget {
       title: 'LoGeSco 3.0',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B8A2A)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
         useMaterial3: true,
       ),
       home: const LoginScreen(),
@@ -34,6 +34,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailCtrl = TextEditingController();
   final passCtrl = TextEditingController();
   bool obscure = true;
+  String annee = '2026-2027';
+  final annees = ['2026-2027','2025-2026','2024-2025','2023-2024','2022-2023'];
+  String etablissement = 'Lycée de Maroua';
+  final etablissements = ['Lycée de Maroua','Collège de Maroua','Lycée de Garoua','Collège de Ngaoundéré'];
 
   @override
   void dispose() {
@@ -49,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DashboardScreen(modeLabel: label),
+        builder: (_) => DashboardScreen(modeLabel: label, anneeScolaire: annee, etablissement: mode == LoginMode.etablissement ? etablissement : 'Tous les établissements'),
       ),
     );
     // TODO Jour 4 : connexion Supabase + vérification du rôle.
@@ -68,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.school, size: 72, color: Color(0xFF0B8A2A)),
+                  const Icon(Icons.school, size: 72, color: Color(0xFF1565C0)),
                   const SizedBox(height: 12),
                   const Text(
                     'LoGeSco 3.0',
@@ -100,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (mode == LoginMode.etablissement) ...[
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
-                      value: etablissement,
+                      initialValue: etablissement,
                       decoration: const InputDecoration(
                         labelText: 'Établissement',
                         prefixIcon: Icon(Icons.apartment_outlined),
@@ -135,6 +139,21 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => obscure = !obscure),
                       ),
                     ),
+                  ),
+
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: annee,
+                    decoration: const InputDecoration(
+                      labelText: 'Année scolaire',
+                      prefixIcon: Icon(Icons.calendar_month_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final a in annees)
+                        DropdownMenuItem(value: a, child: Text(a)),
+                    ],
+                    onChanged: (v) => setState(() => annee = v!),
                   ),
                   const SizedBox(height: 22),
                   FilledButton.icon(
