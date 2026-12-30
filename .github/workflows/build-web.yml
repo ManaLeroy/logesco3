@@ -21,7 +21,7 @@ jobs:
       - run: flutter create . --platforms=web --project-name logesco3
       - run: flutter pub get
       - run: flutter build web --release --base-href /logesco3/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: build/web
       - id: deployment
