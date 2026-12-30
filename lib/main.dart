@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const LoGeScoApp());
+
+class LoGeScoApp extends StatelessWidget {
+  const LoGeScoApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'LoGeSco 3.0',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B8A2A)),
+        useMaterial3: true,
+      ),
+      home: const LoginScreen(),
+    );
+  }
+}
+
+enum LoginMode { general, etablissement }
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  LoginMode mode = LoginMode.etablissement;
+  final emailCtrl = TextEditingController();
+  final passCtrl = TextEditingController();
+  bool obscure = true;
+
+  @override
+  void dispose() {
+    emailCtrl.dispose();
+    passCtrl.dispose();
+    super.dispose();
+  }
+
+  void _login() {
+    final label = mode == LoginMode.general
+        ? 'Administration générale'
+        : "Administrateur d'établissement";
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Connexion en mode : $label')),
+    );
+    // TODO Jour 4 : connexion Supabase + vérification du rôle.
+    // Un superviseur pourra choisir l'un des deux modes.
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.school, size: 72, color: Color(0xFF0B8A2A)),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'LoGeSco 3.0',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+                  ),
+                  const Text(
+                    'Gestion des notes scolaires',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 28),
+                  SegmentedButton<LoginMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: LoginMode.general,
+                        icon: Icon(Icons.admin_panel_settings),
+                        label: Text('Générale'),
+                      ),
+                      ButtonSegment(
+                        value: LoginMode.etablissement,
+                        icon: Icon(Icons.apartment),
+                        label: Text('Établissement'),
+                      ),
+                    ],
+                    selected: {mode},
+                    onSelectionChanged: (s) => setState(() => mode = s.first),
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: passCtrl,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: 'Mot de passe',
+                      prefixIcon: const Icon(Icons.lock_outlined),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscure ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => setState(() => obscure = !obscure),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton.icon(
+                    onPressed: _login,
+                    icon: const Icon(Icons.login),
+                    label: const Text('Se connecter'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
