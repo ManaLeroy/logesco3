@@ -15,6 +15,9 @@ class DashboardScreen extends StatelessWidget {
       (Icons.menu_book, 'Matières'),
       (Icons.edit_note, 'Saisie des notes'),
       (Icons.description, 'Bulletins'),
+      (Icons.person, 'Enseignants'),
+      (Icons.gavel, 'Discipline'),
+      (Icons.schedule, 'Emploi du temps'),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +43,10 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: LayoutBuilder(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 780, maxHeight: 540),
+                  child: LayoutBuilder(
                 builder: (context, c) {
                   final cols = c.maxWidth > 1000 ? 3 : (c.maxWidth > 600 ? 3 : 2);
                   final rows = (items.length / cols).ceil();
@@ -73,6 +79,8 @@ class DashboardScreen extends StatelessWidget {
                     ],
                   );
                 },
+                  ),
+                ),
               ),
             ),
           ],
