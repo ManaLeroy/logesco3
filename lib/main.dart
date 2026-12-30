@@ -47,6 +47,20 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _login() {
+    final email = emailCtrl.text.trim().toLowerCase();
+    final pass = passCtrl.text;
+    final ok = mode == LoginMode.general
+        ? (email == 'superviseur@logesco.cm' && pass == 'superviseur123')
+        : (email == 'admin@logesco.cm' && pass == 'admin123');
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email ou mot de passe incorrect'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     final label = mode == LoginMode.general
         ? 'Superviseur'
         : "Administrateur d'établissement";
@@ -101,6 +115,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     onSelectionChanged: (s) => setState(() => mode = s.first),
                   ),
                   const SizedBox(height: 20),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    initialValue: annee,
+                    decoration: const InputDecoration(
+                      labelText: 'Année scolaire',
+                      prefixIcon: Icon(Icons.calendar_month_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final a in annees)
+                        DropdownMenuItem(value: a, child: Text(a)),
+                    ],
+                    onChanged: (v) => setState(() => annee = v!),
+                  ),
                   if (mode == LoginMode.etablissement) ...[
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
@@ -141,20 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: annee,
-                    decoration: const InputDecoration(
-                      labelText: 'Année scolaire',
-                      prefixIcon: Icon(Icons.calendar_month_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      for (final a in annees)
-                        DropdownMenuItem(value: a, child: Text(a)),
-                    ],
-                    onChanged: (v) => setState(() => annee = v!),
-                  ),
                   const SizedBox(height: 22),
                   FilledButton.icon(
                     onPressed: _login,
