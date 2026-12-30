@@ -145,13 +145,24 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       final profil = await Supabase.instance.client
           .from('profils')
-          .select('role')
+          .select('role, etablissement_id')
           .eq('id', res.user!.id)
           .single();
       final role = profil['role'] as String;
       final roleOk = mode == LoginMode.general
           ? role == 'superviseur'
-          : (role == 'admin_etablissement' || role == 'superviseur');
+          : (role == 'admin_etablissement' || role == 'utilisateur' || role == 'superviseur');
+      if (roleOk && mode == LoginMode.etablissement && role != 'superviseur') {
+        final e = await Supabase.instance.client
+            .from('etablissements')
+            .select('nom')
+            .eq('id', profil['etablissement_id'])
+            .single();
+        if (e['nom'] != etablissement) {
+          await Supabase.instance.client.auth.signOut();
+          throw Exception('etablissement');
+        }
+      }
       if (!roleOk) {
         await Supabase.instance.client.auth.signOut();
         throw Exception('role');
@@ -160,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Email ou mot de passe incorrect'),
+          content: Text('Identifiant, mot de passe ou établissement incorrect'),
           backgroundColor: Colors.red,
         ),
       );
