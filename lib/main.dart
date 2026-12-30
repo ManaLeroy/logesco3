@@ -136,7 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    final email = emailCtrl.text.trim().toLowerCase();
+    var email = emailCtrl.text.trim().toLowerCase();
+    if (!email.contains('@')) email = '$email@logesco.cm';
     try {
       final res = await Supabase.instance.client.auth.signInWithPassword(
         email: email,
@@ -270,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
-                      labelText: 'Email',
+                      labelText: 'Identifiant',
                       prefixIcon: Icon(Icons.email_outlined),
                       border: OutlineInputBorder(),
                     ),

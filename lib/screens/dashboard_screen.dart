@@ -71,7 +71,7 @@ class DashboardScreen extends StatelessWidget {
                           child: InkWell(
                             onTap: () {
                               if (label == 'Établissements') {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => const EtablissementsScreen()));
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => EtablissementsScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text('$label : bientôt disponible')),

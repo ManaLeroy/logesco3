@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const _blue = Color(0xFF1565C0);
 
 class EtablissementsScreen extends StatefulWidget {
-  const EtablissementsScreen({super.key});
+  final bool superviseur;
+  final String? etablissementNom;
+  const EtablissementsScreen({super.key, this.superviseur = true, this.etablissementNom});
   @override
   State<EtablissementsScreen> createState() => _EtablissementsScreenState();
 }
@@ -22,7 +24,11 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
   }
 
   Future<void> _load() async {
-    final data = await Supabase.instance.client.from('etablissements').select().order('nom');
+    var query = Supabase.instance.client.from('etablissements').select();
+    if (!widget.superviseur && widget.etablissementNom != null) {
+      query = query.eq('nom', widget.etablissementNom!);
+    }
+    final data = await query.order('nom');
     if (!mounted) return;
     setState(() {
       items = List<Map<String, dynamic>>.from(data);
@@ -56,7 +62,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
               TextField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email de connexion', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Identifiant de connexion', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder()),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -78,7 +84,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
       final res = await Supabase.instance.client.functions.invoke(
         'create-admin',
         body: {
-          'email': email.text.trim(),
+          'email': email.text.trim().contains('@') ? email.text.trim().toLowerCase() : '${email.text.trim().toLowerCase()}@logesco.cm',
           'password': pass.text,
           'etablissement_id': item['id'],
         },
@@ -126,7 +132,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(title: const Text('Établissements')),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: !widget.superviseur ? null : FloatingActionButton.extended(
         onPressed: () => _ouvrirFormulaire(),
         icon: const Icon(Icons.add),
         label: const Text('Nouvel établissement'),
@@ -202,7 +208,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
                                         'Chef : ${item['chef_etablissement']}',
                                     ].join('\n')),
                                     isThreeLine: true,
-                                    trailing: PopupMenuButton<String>(
+                                    trailing: !widget.superviseur ? null : PopupMenuButton<String>(
                                       onSelected: (v) => v == 'edit' ? _ouvrirFormulaire(item) : v == 'admin' ? _creerAdmin(item) : _delete(item),
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit), title: Text('Modifier'))),
@@ -210,7 +216,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
                                         PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete, color: Colors.red), title: Text('Supprimer'))),
                                       ],
                                     ),
-                                    onTap: () => _ouvrirFormulaire(item),
+                                    onTap: widget.superviseur ? () => _ouvrirFormulaire(item) : null,
                                   ),
                                 );
                               },
