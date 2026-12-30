@@ -4,7 +4,8 @@ class DashboardScreen extends StatelessWidget {
   final String modeLabel;
   final String anneeScolaire;
   final String etablissement;
-  const DashboardScreen({super.key, required this.modeLabel, required this.anneeScolaire, required this.etablissement});
+  final String utilisateur;
+  const DashboardScreen({super.key, required this.modeLabel, required this.anneeScolaire, required this.etablissement, required this.utilisateur});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,7 @@ class DashboardScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LoGeSco'),
+        title: Text(etablissement, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
@@ -34,14 +35,17 @@ class DashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.admin_panel_settings, size: 36),
-                title: Text(modeLabel),
-                subtitle: Text('$etablissement\nAnnée scolaire $anneeScolaire'),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(anneeScolaire, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(utilisateur, style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Expanded(
               child: Center(
                 child: ConstrainedBox(

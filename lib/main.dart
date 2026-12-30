@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DashboardScreen(modeLabel: label, anneeScolaire: annee, etablissement: mode == LoginMode.etablissement ? etablissement : 'Tous les établissements'),
+        builder: (_) => DashboardScreen(modeLabel: label, anneeScolaire: annee, etablissement: mode == LoginMode.etablissement ? etablissement : 'Tous les établissements', utilisateur: email.split('@').first),
       ),
     );
     // TODO Jour 4 : connexion Supabase + vérification du rôle.
