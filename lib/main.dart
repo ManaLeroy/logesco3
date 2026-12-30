@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,63 @@ class LoGeScoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
         useMaterial3: true,
       ),
-      home: const LoginScreen(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<Widget> _ecran() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) return const LoginScreen();
+    final prefs = await SharedPreferences.getInstance();
+    final profil = await client.from('profils').select('role, etablissement_id').eq('id', user.id).maybeSingle();
+    final role = profil?['role'] as String? ?? 'superviseur';
+    var etablissement = prefs.getString('etablissement') ?? 'Tous les établissements';
+    if (role == 'admin_etablissement' && profil?['etablissement_id'] != null) {
+      final e = await client.from('etablissements').select('nom').eq('id', profil!['etablissement_id']).maybeSingle();
+      if (e != null) etablissement = e['nom'] as String;
+    }
+    var annee = prefs.getString('annee');
+    if (annee == null) {
+      final a = await client.from('annees_scolaires').select('libelle').eq('active', true).maybeSingle();
+      annee = a?['libelle'] as String? ?? '2026-2027';
+    }
+    final modeGeneral = prefs.getBool('modeGeneral') ?? role == 'superviseur';
+    return DashboardScreen(
+      modeLabel: modeGeneral ? 'Superviseur' : "Administrateur d'établissement",
+      anneeScolaire: annee,
+      etablissement: modeGeneral ? 'Tous les établissements' : etablissement,
+      utilisateur: (user.email ?? '').split('@').first,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Widget>(
+      future: _ecran(),
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        return snap.data!;
+      },
     );
   }
 }
@@ -108,6 +165,10 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('modeGeneral', mode == LoginMode.general);
+    await prefs.setString('annee', annee);
+    await prefs.setString('etablissement', etablissement);
     if (!mounted) return;
     final label = mode == LoginMode.general
         ? 'Superviseur'

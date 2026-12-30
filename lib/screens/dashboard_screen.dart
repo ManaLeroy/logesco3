@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'etablissements_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardScreen extends StatelessWidget {
   final String modeLabel;
@@ -27,7 +28,7 @@ class DashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () async { await Supabase.instance.client.auth.signOut(); if (context.mounted) Navigator.popUntil(context, (r) => r.isFirst); },
           ),
         ],
       ),
