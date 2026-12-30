@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'etablissements_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   final String modeLabel;
@@ -67,9 +68,15 @@ class DashboardScreen extends StatelessWidget {
                       for (final (icon, label) in items)
                         Card(
                           child: InkWell(
-                            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('$label : bientôt disponible')),
-                            ),
+                            onTap: () {
+                              if (label == 'Établissements') {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const EtablissementsScreen()));
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('$label : bientôt disponible')),
+                                );
+                              }
+                            },
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
