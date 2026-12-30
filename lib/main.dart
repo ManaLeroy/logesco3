@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() => runApp(const LoGeScoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://tovxfstlbjbubalolptc.supabase.co',
+    anonKey: 'sb_publishable_YcsKd9o0axLyeJuvlIHHbA_gKpWUsdF',
+  );
+  runApp(const LoGeScoApp());
+}
 
 class LoGeScoApp extends StatelessWidget {
   const LoGeScoApp({super.key});
@@ -46,13 +54,28 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
+  Future<void> _login() async {
     final email = emailCtrl.text.trim().toLowerCase();
-    final pass = passCtrl.text;
-    final ok = mode == LoginMode.general
-        ? (email == 'superviseur@logesco.cm' && pass == 'superviseur123')
-        : (email == 'admin@logesco.cm' && pass == 'admin123');
-    if (!ok) {
+    try {
+      final res = await Supabase.instance.client.auth.signInWithPassword(
+        email: email,
+        password: passCtrl.text,
+      );
+      final profil = await Supabase.instance.client
+          .from('profils')
+          .select('role')
+          .eq('id', res.user!.id)
+          .single();
+      final role = profil['role'] as String;
+      final roleOk = mode == LoginMode.general
+          ? role == 'superviseur'
+          : (role == 'admin_etablissement' || role == 'superviseur');
+      if (!roleOk) {
+        await Supabase.instance.client.auth.signOut();
+        throw Exception('role');
+      }
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Email ou mot de passe incorrect'),
@@ -61,6 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
+    if (!mounted) return;
     final label = mode == LoginMode.general
         ? 'Superviseur'
         : "Administrateur d'établissement";
