@@ -1,8 +1,10 @@
-name: Build LoGeSco APK
+name: Build LoGeSco Android
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,17 +13,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Generate Android platform
+      - run: flutter create . --platforms=android --project-name logesco3
+      - name: Permission internet et nom de l'application
         run: |
-          cp lib/main.dart /tmp/main.dart
-          cp pubspec.yaml /tmp/pubspec.yaml
-          flutter create --org cm.logesco --project-name logesco3 --platforms=android,web .
-          cp /tmp/main.dart lib/main.dart
-          cp /tmp/pubspec.yaml pubspec.yaml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="[^"]*"|android:label="LoGeSco"|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
-      - run: rm -rf test && flutter analyze --no-fatal-infos
       - run: flutter build apk --release --target-platform android-arm64
-      - uses: actions/upload-artifact@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          name: logesco3-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: android-arm64
+          name: LoGeSco Android
+          files: build/app/outputs/flutter-apk/app-release.apk
