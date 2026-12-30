@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'etablissements_screen.dart';
+import 'utilisateurs_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -21,6 +22,7 @@ class DashboardScreen extends StatelessWidget {
       (Icons.person, 'Enseignants'),
       (Icons.gavel, 'Discipline'),
       (Icons.schedule, 'Emploi du temps'),
+      (Icons.manage_accounts, 'Utilisateurs'),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -72,6 +74,8 @@ class DashboardScreen extends StatelessWidget {
                             onTap: () {
                               if (label == 'Établissements') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => EtablissementsScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
+                              } else if (label == 'Utilisateurs') {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => UtilisateursScreen(superviseur: modeLabel == 'Superviseur')));
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text('$label : bientôt disponible')),
