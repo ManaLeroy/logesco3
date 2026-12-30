@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+const _blue = Color(0xFF1565C0);
+
 class EtablissementsScreen extends StatefulWidget {
   const EtablissementsScreen({super.key});
   @override
@@ -11,6 +13,7 @@ class EtablissementsScreen extends StatefulWidget {
 class _EtablissementsScreenState extends State<EtablissementsScreen> {
   List<Map<String, dynamic>> items = [];
   bool loading = true;
+  String recherche = '';
 
   @override
   void initState() {
@@ -27,138 +30,27 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
     });
   }
 
-  Future<void> _form([Map<String, dynamic>? item]) async {
-    final nom = TextEditingController(text: item?['nom'] ?? '');
-    final immat = TextEditingController(text: item?['numero_immatriculation'] ?? '');
-    final ville = TextEditingController(text: item?['ville'] ?? '');
-    final quartier = TextEditingController(text: item?['quartier'] ?? '');
-    final tel = TextEditingController(text: item?['telephone'] ?? '');
-    final email = TextEditingController(text: item?['email'] ?? '');
-    final chef = TextEditingController(text: item?['chef_etablissement'] ?? '');
-    String? type = item?['type'];
-    String? cycle = item?['cycle'];
-    DateTime? dateCreation = item?['date_creation'] != null ? DateTime.parse(item!['date_creation']) : null;
-    String? logoUrl = item?['logo_url'];
-    XFile? logoFile;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text(item == null ? 'Nouvel établissement' : 'Modifier'),
-          content: SizedBox(
-            width: 460,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () async {
-                      final f = await ImagePicker().pickImage(source: ImageSource.gallery);
-                      if (f != null) setLocal(() => logoFile = f);
-                    },
-                    child: CircleAvatar(
-                      radius: 42,
-                      backgroundColor: const Color(0xFF1565C0),
-                      backgroundImage: logoUrl != null && logoFile == null ? NetworkImage(logoUrl!) : null,
-                      child: logoUrl == null || logoFile != null
-                          ? const Icon(Icons.add_a_photo, color: Colors.white, size: 30)
-                          : null,
-                    ),
-                  ),
-                  const Text('Logo', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                  TextField(controller: nom, decoration: const InputDecoration(labelText: "Nom de l'établissement *")),
-                  TextField(controller: immat, decoration: const InputDecoration(labelText: "Numéro d'immatriculation")),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(dateCreation == null ? 'Date de création' : 'Créé le ${dateCreation!.day}/${dateCreation!.month}/${dateCreation!.year}'),
-                    trailing: const Icon(Icons.calendar_month),
-                    onTap: () async {
-                      final d = await showDatePicker(
-                        context: context,
-                        initialDate: dateCreation ?? DateTime(2000),
-                        firstDate: DateTime(1950),
-                        lastDate: DateTime.now(),
-                      );
-                      if (d != null) setLocal(() => dateCreation = d);
-                    },
-                  ),
-                  DropdownButtonFormField<String>(
-                    initialValue: type,
-                    decoration: const InputDecoration(labelText: 'Type'),
-                    items: const [
-                      DropdownMenuItem(value: 'Public', child: Text('Public')),
-                      DropdownMenuItem(value: 'Privé laïc', child: Text('Privé laïc')),
-                      DropdownMenuItem(value: 'Privé confessionnel', child: Text('Privé confessionnel')),
-                    ],
-                    onChanged: (v) => setLocal(() => type = v),
-                  ),
-                  DropdownButtonFormField<String>(
-                    initialValue: cycle,
-                    decoration: const InputDecoration(labelText: 'Cycle'),
-                    items: const [
-                      DropdownMenuItem(value: 'Primaire', child: Text('Primaire')),
-                      DropdownMenuItem(value: 'Collège', child: Text('Collège')),
-                      DropdownMenuItem(value: 'Lycée', child: Text('Lycée')),
-                      DropdownMenuItem(value: 'Collège et Lycée', child: Text('Collège et Lycée')),
-                    ],
-                    onChanged: (v) => setLocal(() => cycle = v),
-                  ),
-                  TextField(controller: ville, decoration: const InputDecoration(labelText: 'Ville')),
-                  TextField(controller: quartier, decoration: const InputDecoration(labelText: 'Quartier / Adresse')),
-                  TextField(controller: tel, decoration: const InputDecoration(labelText: 'Téléphone')),
-                  TextField(controller: email, decoration: const InputDecoration(labelText: 'Email')),
-                  TextField(controller: chef, decoration: const InputDecoration(labelText: "Nom du chef d'établissement")),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Enregistrer')),
-          ],
-        ),
-      ),
+  Future<void> _ouvrirFormulaire([Map<String, dynamic>? item]) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => EtablissementFormScreen(item: item)),
     );
-    if (ok != true || nom.text.trim().isEmpty) return;
-
-    final client = Supabase.instance.client;
-    if (logoFile != null) {
-      final bytes = await logoFile!.readAsBytes();
-      final path = 'logo_${DateTime.now().millisecondsSinceEpoch}.png';
-      await client.storage.from('logos').uploadBinary(path, bytes);
-      logoUrl = client.storage.from('logos').getPublicUrl(path);
-    }
-    final data = {
-      'nom': nom.text.trim(),
-      'numero_immatriculation': immat.text.trim(),
-      'date_creation': dateCreation?.toIso8601String().substring(0, 10),
-      'type': type,
-      'cycle': cycle,
-      'ville': ville.text.trim(),
-      'quartier': quartier.text.trim(),
-      'telephone': tel.text.trim(),
-      'email': email.text.trim(),
-      'chef_etablissement': chef.text.trim(),
-      'logo_url': logoUrl,
-    };
-    if (item == null) {
-      await client.from('etablissements').insert(data);
-    } else {
-      await client.from('etablissements').update(data).eq('id', item['id']);
-    }
-    _load();
+    if (changed == true) _load();
   }
 
   Future<void> _delete(Map<String, dynamic> item) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Supprimer ?'),
-        content: Text(item['nom']),
+        title: const Text('Supprimer cet établissement ?'),
+        content: Text('${item['nom']}\nCette action est définitive.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer'),
+          ),
         ],
       ),
     );
@@ -169,40 +61,324 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibles = items.where((e) =>
+        (e['nom'] ?? '').toString().toLowerCase().contains(recherche.toLowerCase()) ||
+        (e['ville'] ?? '').toString().toLowerCase().contains(recherche.toLowerCase())).toList();
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(title: const Text('Établissements')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _form(),
+        onPressed: () => _ouvrirFormulaire(),
         icon: const Icon(Icons.add),
-        label: const Text('Ajouter'),
+        label: const Text('Nouvel établissement'),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              itemCount: items.length,
-              itemBuilder: (_, i) {
-                final item = items[i];
-                return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFF1565C0),
-                      backgroundImage: item['logo_url'] != null ? NetworkImage(item['logo_url']) : null,
-                      child: item['logo_url'] == null ? const Icon(Icons.apartment, color: Colors.white) : null,
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              onChanged: (v) => setState(() => recherche = v),
+                              decoration: InputDecoration(
+                                hintText: 'Rechercher un établissement, une ville...',
+                                prefixIcon: const Icon(Icons.search),
+                                filled: true,
+                                fillColor: Colors.white,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Chip(
+                            avatar: const Icon(Icons.apartment, size: 18, color: _blue),
+                            label: Text('${visibles.length} établissement(s)'),
+                          ),
+                        ],
+                      ),
                     ),
-                    title: Text(item['nom'] ?? ''),
-                    subtitle: Text([item['type'], item['cycle'], item['ville']].where((e) => e != null && e != '').join(' • ')),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(icon: const Icon(Icons.edit), onPressed: () => _form(item)),
-                        IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _delete(item)),
-                      ],
+                    Expanded(
+                      child: visibles.isEmpty
+                          ? const Center(child: Text('Aucun établissement trouvé'))
+                          : ListView.builder(
+                              padding: const EdgeInsets.only(bottom: 90),
+                              itemCount: visibles.length,
+                              itemBuilder: (_, i) {
+                                final item = visibles[i];
+                                final infos = [item['type'], item['cycle'], item['ville']]
+                                    .where((e) => e != null && e != '').join('  •  ');
+                                return Card(
+                                  elevation: 0,
+                                  color: Colors.white,
+                                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    leading: CircleAvatar(
+                                      radius: 28,
+                                      backgroundColor: _blue,
+                                      backgroundImage: item['logo_url'] != null ? NetworkImage(item['logo_url']) : null,
+                                      child: item['logo_url'] == null ? const Icon(Icons.apartment, color: Colors.white) : null,
+                                    ),
+                                    title: Text(item['nom'] ?? '',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                    subtitle: Text([
+                                      if (infos.isNotEmpty) infos,
+                                      if ((item['numero_immatriculation'] ?? '') != '')
+                                        'Immatriculation : ${item['numero_immatriculation']}',
+                                      if ((item['chef_etablissement'] ?? '') != '')
+                                        'Chef : ${item['chef_etablissement']}',
+                                    ].join('\n')),
+                                    isThreeLine: true,
+                                    trailing: PopupMenuButton<String>(
+                                      onSelected: (v) => v == 'edit' ? _ouvrirFormulaire(item) : _delete(item),
+                                      itemBuilder: (_) => const [
+                                        PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit), title: Text('Modifier'))),
+                                        PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete, color: Colors.red), title: Text('Supprimer'))),
+                                      ],
+                                    ),
+                                    onTap: () => _ouvrirFormulaire(item),
+                                  ),
+                                );
+                              },
+                            ),
                     ),
-                  ),
-                );
-              },
+                  ],
+                ),
+              ),
             ),
+    );
+  }
+}
+
+class EtablissementFormScreen extends StatefulWidget {
+  final Map<String, dynamic>? item;
+  const EtablissementFormScreen({super.key, this.item});
+  @override
+  State<EtablissementFormScreen> createState() => _EtablissementFormScreenState();
+}
+
+class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
+  late final nom = TextEditingController(text: widget.item?['nom'] ?? '');
+  late final immat = TextEditingController(text: widget.item?['numero_immatriculation'] ?? '');
+  late final ville = TextEditingController(text: widget.item?['ville'] ?? '');
+  late final quartier = TextEditingController(text: widget.item?['quartier'] ?? '');
+  late final tel = TextEditingController(text: widget.item?['telephone'] ?? '');
+  late final email = TextEditingController(text: widget.item?['email'] ?? '');
+  late final chef = TextEditingController(text: widget.item?['chef_etablissement'] ?? '');
+  String? type;
+  String? cycle;
+  DateTime? dateCreation;
+  String? logoUrl;
+  XFile? logoFile;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    type = widget.item?['type'];
+    cycle = widget.item?['cycle'];
+    logoUrl = widget.item?['logo_url'];
+    if (widget.item?['date_creation'] != null) {
+      dateCreation = DateTime.parse(widget.item!['date_creation']);
+    }
+  }
+
+  Future<void> _save() async {
+    if (nom.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Le nom de l'établissement est obligatoire"), backgroundColor: Colors.red),
+      );
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      final client = Supabase.instance.client;
+      if (logoFile != null) {
+        final bytes = await logoFile!.readAsBytes();
+        final path = 'logo_${DateTime.now().millisecondsSinceEpoch}.png';
+        await client.storage.from('logos').uploadBinary(path, bytes);
+        logoUrl = client.storage.from('logos').getPublicUrl(path);
+      }
+      final data = {
+        'nom': nom.text.trim(),
+        'numero_immatriculation': immat.text.trim(),
+        'date_creation': dateCreation?.toIso8601String().substring(0, 10),
+        'type': type,
+        'cycle': cycle,
+        'ville': ville.text.trim(),
+        'quartier': quartier.text.trim(),
+        'telephone': tel.text.trim(),
+        'email': email.text.trim(),
+        'chef_etablissement': chef.text.trim(),
+        'logo_url': logoUrl,
+      };
+      if (widget.item == null) {
+        await client.from('etablissements').insert(data);
+      } else {
+        await client.from('etablissements').update(data).eq('id', widget.item!['id']);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Widget _section(String titre, List<Widget> enfants) {
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(titre, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _blue)),
+            const SizedBox(height: 16),
+            ...enfants,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _champ(TextEditingController c, String label, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: c,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6FA),
+      appBar: AppBar(
+        title: Text(widget.item == null ? 'Nouvel établissement' : "Modifier l'établissement"),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _section('Identité', [
+                Center(
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          final f = await ImagePicker().pickImage(source: ImageSource.gallery);
+                          if (f != null) setState(() => logoFile = f);
+                        },
+                        child: CircleAvatar(
+                          radius: 48,
+                          backgroundColor: _blue,
+                          backgroundImage: logoUrl != null && logoFile == null ? NetworkImage(logoUrl!) : null,
+                          child: logoUrl == null || logoFile != null
+                              ? const Icon(Icons.add_a_photo, color: Colors.white, size: 34)
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Logo de l\'établissement', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _champ(nom, "Nom de l'établissement *", Icons.apartment),
+                _champ(immat, "Numéro d'immatriculation", Icons.badge_outlined),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: dateCreation ?? DateTime(2000),
+                      firstDate: DateTime(1950),
+                      lastDate: DateTime.now(),
+                    );
+                    if (d != null) setState(() => dateCreation = d);
+                  },
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text(dateCreation == null
+                      ? 'Date de création'
+                      : 'Créé le ${dateCreation!.day}/${dateCreation!.month}/${dateCreation!.year}'),
+                ),
+              ]),
+              _section('Classification', [
+                DropdownButtonFormField<String>(
+                  initialValue: type,
+                  decoration: const InputDecoration(labelText: 'Type', prefixIcon: Icon(Icons.category_outlined), border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'Public', child: Text('Public')),
+                    DropdownMenuItem(value: 'Privé laïc', child: Text('Privé laïc')),
+                    DropdownMenuItem(value: 'Privé confessionnel', child: Text('Privé confessionnel')),
+                  ],
+                  onChanged: (v) => setState(() => type = v),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: cycle,
+                  decoration: const InputDecoration(labelText: 'Cycle', prefixIcon: Icon(Icons.school_outlined), border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'Primaire', child: Text('Primaire')),
+                    DropdownMenuItem(value: 'Collège', child: Text('Collège')),
+                    DropdownMenuItem(value: 'Lycée', child: Text('Lycée')),
+                    DropdownMenuItem(value: 'Collège et Lycée', child: Text('Collège et Lycée')),
+                  ],
+                  onChanged: (v) => setState(() => cycle = v),
+                ),
+              ]),
+              _section('Coordonnées', [
+                _champ(ville, 'Ville', Icons.location_city),
+                _champ(quartier, 'Quartier / Adresse', Icons.place_outlined),
+                _champ(tel, 'Téléphone', Icons.phone_outlined),
+                _champ(email, 'Email', Icons.email_outlined),
+              ]),
+              _section('Direction', [
+                _champ(chef, "Nom du chef d'établissement", Icons.person_outline),
+              ]),
+              FilledButton.icon(
+                onPressed: saving ? null : _save,
+                icon: saving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.save),
+                label: Text(saving ? 'Enregistrement...' : 'Enregistrer'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
