@@ -38,6 +38,65 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
     if (changed == true) _load();
   }
 
+
+  Future<void> _creerAdmin(Map<String, dynamic> item) async {
+    final email = TextEditingController();
+    final pass = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text("Administrateur de ${item['nom']}"),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text("Ce compte se connectera en mode Administrateur d'établissement, uniquement pour cet établissement."),
+              const SizedBox(height: 16),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email de connexion', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Mot de passe provisoire', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder()),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Créer le compte')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'create-admin',
+        body: {
+          'email': email.text.trim(),
+          'password': pass.text,
+          'etablissement_id': item['id'],
+        },
+      );
+      if (!mounted) return;
+      final data = res.data;
+      if (data is Map && data['error'] != null) throw Exception(data['error']);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Administrateur créé : ${email.text.trim()}'), backgroundColor: Colors.green),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> item) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -144,9 +203,10 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
                                     ].join('\n')),
                                     isThreeLine: true,
                                     trailing: PopupMenuButton<String>(
-                                      onSelected: (v) => v == 'edit' ? _ouvrirFormulaire(item) : _delete(item),
+                                      onSelected: (v) => v == 'edit' ? _ouvrirFormulaire(item) : v == 'admin' ? _creerAdmin(item) : _delete(item),
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit), title: Text('Modifier'))),
+                                        PopupMenuItem(value: 'admin', child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text("Créer l'administrateur"))),
                                         PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete, color: Colors.red), title: Text('Supprimer'))),
                                       ],
                                     ),
