@@ -109,7 +109,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  ),
                   const SizedBox(height: 28),
                   SegmentedButton<LoginMode>(
                     segments: const [
