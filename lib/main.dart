@@ -97,6 +97,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     onSelectionChanged: (s) => setState(() => mode = s.first),
                   ),
                   const SizedBox(height: 20),
+                  if (mode == LoginMode.etablissement) ...[
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: etablissement,
+                      decoration: const InputDecoration(
+                        labelText: 'Établissement',
+                        prefixIcon: Icon(Icons.apartment_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final e in etablissements)
+                          DropdownMenuItem(value: e, child: Text(e)),
+                      ],
+                      onChanged: (v) => setState(() => etablissement = v!),
+                    ),
+                  ],
                   TextField(
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
