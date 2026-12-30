@@ -43,9 +43,33 @@ class _LoginScreenState extends State<LoginScreen> {
   final passCtrl = TextEditingController();
   bool obscure = true;
   String annee = '2026-2027';
-  final annees = ['2026-2027','2025-2026','2024-2025','2023-2024','2022-2023'];
+  List<String> annees = ['2026-2027'];
   String etablissement = 'Lycée de Maroua';
-  final etablissements = ['Lycée de Maroua','Collège de Maroua','Lycée de Garoua','Collège de Ngaoundéré'];
+  List<String> etablissements = ['Lycée de Maroua'];
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerListes();
+  }
+
+  Future<void> _chargerListes() async {
+    try {
+      final client = Supabase.instance.client;
+      final a = await client.from('annees_scolaires').select('libelle, active').order('libelle', ascending: false);
+      final e = await client.from('etablissements').select('nom').order('nom');
+      if (!mounted) return;
+      setState(() {
+        annees = [for (final r in a) r['libelle'] as String];
+        final active = a.where((r) => r['active'] == true);
+        if (active.isNotEmpty) annee = active.first['libelle'] as String;
+        etablissements = [for (final r in e) r['nom'] as String];
+        if (etablissements.isNotEmpty) etablissement = etablissements.first;
+      });
+    } catch (_) {
+      // Hors ligne : on garde les valeurs par defaut.
+    }
+  }
 
   @override
   void dispose() {
