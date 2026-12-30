@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/dashboard_screen.dart';
 
 void main() => runApp(const LoGeScoApp());
 
@@ -43,10 +44,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _login() {
     final label = mode == LoginMode.general
-        ? 'Administration générale'
+        ? 'Superviseur'
         : "Administrateur d'établissement";
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Connexion en mode : $label')),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DashboardScreen(modeLabel: label),
+      ),
     );
     // TODO Jour 4 : connexion Supabase + vérification du rôle.
     // Un superviseur pourra choisir l'un des deux modes.
@@ -81,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ButtonSegment(
                         value: LoginMode.general,
                         icon: Icon(Icons.admin_panel_settings),
-                        label: Text('Générale'),
+                        label: Text('Superviseur'),
                       ),
                       ButtonSegment(
                         value: LoginMode.etablissement,
