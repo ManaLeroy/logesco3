@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -113,12 +114,15 @@ class _ElevesScreenState extends State<ElevesScreen> {
     ]);
     final bytes = excel.encode();
     if (bytes == null) return;
-    await FilePicker.platform.saveFile(
-      dialogTitle: 'Enregistrer le modèle Excel',
-      fileName: 'modele_eleves.xlsx',
-      bytes: Uint8List.fromList(bytes),
-      type: FileType.custom,
-      allowedExtensions: ['xlsx'],
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: 'modele_eleves.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      subject: 'Modèle liste des élèves',
     );
   }
 
