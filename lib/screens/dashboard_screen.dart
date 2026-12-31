@@ -8,6 +8,7 @@ import 'enseignants_screen.dart';
 import 'parametres_screen.dart';
 import 'competences_screen.dart';
 import 'notes_screen.dart';
+import 'syntheses_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -87,6 +88,8 @@ class DashboardScreen extends StatelessWidget {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => ElevesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else if (label == 'Saisie des notes') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => NotesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
+                              } else if (label == 'Synthèses') {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => SynthesesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else if (label == 'Compétences') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => CompetencesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else if (label == 'Matières') {
