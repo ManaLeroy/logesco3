@@ -293,13 +293,6 @@ class _NotesScreenState extends State<NotesScreen> {
                       _menu<String>('Matière ou sous-matière', matiereId,
                           [for (final m in matieresTriees) DropdownMenuItem(value: m['id'] as String, child: Text(libelleMatiere(m)))],
                           (v) { setState(() => matiereId = v); _recharger(); }),
-                        child: Text(
-                          competenceLibelle.isEmpty
-                              ? 'Compétence : non définie pour ce niveau, ce trimestre et cette matière'
-                              : 'Compétence : $competenceLibelle',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
                     ]),
                   ),
                   Expanded(
