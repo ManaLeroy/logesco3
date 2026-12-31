@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'package:excel/excel.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,13 +73,232 @@ class _ElevesScreenState extends State<ElevesScreen> {
     if (changed == true) _load();
   }
 
+  static const _entetes = [
+    'Matricule', 'Nom', 'Prénom', 'Sexe', 'Date de naissance',
+    'Lieu de naissance', 'Nationalité', 'Nom du père',
+    'Profession du père', 'Nom de la mère', 'Profession de la mère',
+    'Nom du tuteur', 'Contact parent', 'Adresse', 'Redoublant',
+  ];
+
+  Future<void> _telechargerModele() async {
+    final excel = Excel.createExcel();
+    final sheet = excel['Élèves'];
+    excel.setDefaultSheet('Élèves');
+    if (excel.tables.containsKey('Sheet1')) excel.delete('Sheet1');
+    sheet.appendRow([for (final h in _entetes) TextCellValue(h)]);
+    for (var i = 0; i < _entetes.length; i++) {
+      sheet.setColumnWidth(i, 20);
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0)).cellStyle = CellStyle(
+        bold: true,
+        backgroundColorHex: ExcelColor.fromHexString('#1565C0'),
+        fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
+      );
+    }
+    sheet.appendRow([
+      TextCellValue('EXEMPLE A REMPLACER'),
+      TextCellValue('NGONO'),
+      TextCellValue('Marie'),
+      TextCellValue('Féminin'),
+      TextCellValue('2012-03-15'),
+      TextCellValue('Maroua'),
+      TextCellValue('Camerounaise'),
+      TextCellValue('NGONO Paul'),
+      TextCellValue('Cultivateur'),
+      TextCellValue('NGONO Anne'),
+      TextCellValue('Ménagère'),
+      TextCellValue(''),
+      TextCellValue('690000000'),
+      TextCellValue('Quartier Domayo'),
+      TextCellValue('Non'),
+    ]);
+    final bytes = excel.encode();
+    if (bytes == null) return;
+    await FilePicker.platform.saveFile(
+      dialogTitle: 'Enregistrer le modèle Excel',
+      fileName: 'modele_eleves.xlsx',
+      bytes: Uint8List.fromList(bytes),
+      type: FileType.custom,
+      allowedExtensions: ['xlsx'],
+    );
+  }
+
+  String _norm(String t) {
+    var r = t.toLowerCase().trim();
+    const accents = {'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'î': 'i', 'ô': 'o', 'û': 'u', 'ç': 'c'};
+    accents.forEach((k, v) => r = r.replaceAll(k, v));
+    return r;
+  }
+
+  String _cellText(Data? cell) {
+    final v = cell?.value;
+    if (v == null) return '';
+    if (v is DateCellValue) {
+      return '${v.year}-${v.month.toString().padLeft(2, '0')}-${v.day.toString().padLeft(2, '0')}';
+    }
+    if (v is DateTimeCellValue) {
+      return '${v.year}-${v.month.toString().padLeft(2, '0')}-${v.day.toString().padLeft(2, '0')}';
+    }
+    return v.toString().trim();
+  }
+
+  String? _dateIso(String t) {
+    if (t.isEmpty) return null;
+    if (t.contains('/')) {
+      final parts = t.split('/');
+      if (parts.length == 3) {
+        return '${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}';
+      }
+    }
+    return t.substring(0, t.length >= 10 ? 10 : t.length);
+  }
+
+  Future<void> _importerExcel() async {
+    if (etablissementId == null) return;
+    final client = Supabase.instance.client;
+    final classesData = await client
+        .from('classes').select('id, nom').eq('etablissement_id', etablissementId!).order('nom');
+    final classes = List<Map<String, dynamic>>.from(classesData);
+    if (!mounted) return;
+    if (classes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Crée d'abord une classe"), backgroundColor: Colors.red),
+      );
+      return;
+    }
+    String? classeId = classes.first['id'];
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Importer dans quelle classe ?'),
+        content: StatefulBuilder(
+          builder: (ctx, setLocal) => DropdownButtonFormField<String>(
+            initialValue: classeId,
+            decoration: const InputDecoration(labelText: 'Classe', border: OutlineInputBorder()),
+            items: [
+              for (final cl in classes)
+                DropdownMenuItem(value: cl['id'] as String, child: Text(cl['nom'])),
+            ],
+            onChanged: (v) => setLocal(() => classeId = v),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Choisir le fichier')),
+        ],
+      ),
+    );
+    if (confirme != true || classeId == null) return;
+
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['xlsx'],
+      withData: true,
+    );
+    final bytes = picked?.files.single.bytes;
+    if (bytes == null) return;
+
+    setState(() => loading = true);
+    var ok = 0;
+    final erreurs = <String>[];
+    try {
+      final excel = Excel.decodeBytes(bytes);
+      final sheet = excel.tables[excel.tables.keys.first]!;
+      final rows = sheet.rows;
+      if (rows.isEmpty) throw 'Fichier vide';
+      final colonnes = <String, int>{};
+      for (var i = 0; i < rows.first.length; i++) {
+        colonnes[_norm(_cellText(rows.first[i]))] = i;
+      }
+      String val(List<Data?> row, String entete) {
+        final i = colonnes[_norm(entete)];
+        if (i == null || i >= row.length) return '';
+        return _cellText(row[i]);
+      }
+
+      final annee = await client
+          .from('annees_scolaires').select('id').eq('libelle', widget.anneeScolaire).single();
+
+      for (final row in rows.skip(1)) {
+        final nom = val(row, 'Nom');
+        if (nom.isEmpty) continue;
+        if (val(row, 'Matricule').contains('EXEMPLE')) continue;
+        try {
+          var sexe = val(row, 'Sexe');
+          if (sexe.toUpperCase().startsWith('M')) sexe = 'Masculin';
+          if (sexe.toUpperCase().startsWith('F')) sexe = 'Féminin';
+          final inserted = await client.from('eleves').insert({
+            'matricule': val(row, 'Matricule'),
+            'nom': nom,
+            'prenom': val(row, 'Prénom'),
+            'sexe': sexe.isEmpty ? null : sexe,
+            'date_naissance': _dateIso(val(row, 'Date de naissance')),
+            'lieu_naissance': val(row, 'Lieu de naissance'),
+            'nationalite': val(row, 'Nationalité'),
+            'nom_pere': val(row, 'Nom du père'),
+            'profession_pere': val(row, 'Profession du père'),
+            'nom_mere': val(row, 'Nom de la mère'),
+            'profession_mere': val(row, 'Profession de la mère'),
+            'nom_tuteur': val(row, 'Nom du tuteur'),
+            'contact_parent': val(row, 'Contact parent'),
+            'adresse': val(row, 'Adresse'),
+            'etablissement_id': etablissementId,
+          }).select('id').single();
+          final red = val(row, 'Redoublant').toLowerCase();
+          await client.from('inscriptions').insert({
+            'eleve_id': inserted['id'],
+            'classe_id': classeId,
+            'annee_id': annee['id'],
+            'redoublant': red == 'oui' || red == 'true' || red == '1',
+          });
+          ok++;
+        } catch (e) {
+          erreurs.add('$nom : $e');
+        }
+      }
+    } catch (e) {
+      erreurs.add('Lecture du fichier : $e');
+    }
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import terminé'),
+        content: SingleChildScrollView(
+          child: Text(
+            '$ok élève(s) importé(s) et inscrit(s).' +
+                (erreurs.isEmpty ? '' : '\n\nÉchecs :\n${erreurs.join('\n')}'),
+          ),
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibles = eleves.where((e) =>
         '${e['nom']} ${e['prenom']} ${e['matricule']}'.toLowerCase().contains(recherche.toLowerCase())).toList();
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
-      appBar: AppBar(title: const Text('Élèves')),
+      appBar: AppBar(
+        title: const Text('Élèves'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.download),
+            tooltip: 'Télécharger le modèle Excel',
+            onPressed: _telechargerModele,
+          ),
+          IconButton(
+            icon: const Icon(Icons.upload_file),
+            tooltip: 'Importer une liste Excel',
+            onPressed: _importerExcel,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _ouvrirFormulaire(),
         icon: const Icon(Icons.person_add_alt),
