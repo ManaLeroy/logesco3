@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'etablissements_screen.dart';
 import 'utilisateurs_screen.dart';
 import 'classes_screen.dart';
+import 'eleves_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -77,6 +78,8 @@ class DashboardScreen extends StatelessWidget {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => EtablissementsScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else if (label == 'Classes') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => ClassesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
+                              } else if (label == 'Élèves') {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => ElevesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else if (label == 'Utilisateurs') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => UtilisateursScreen(superviseur: modeLabel == 'Superviseur')));
                               } else {
