@@ -5,6 +5,7 @@ import 'classes_screen.dart';
 import 'eleves_screen.dart';
 import 'matieres_screen.dart';
 import 'enseignants_screen.dart';
+import 'parametres_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -87,7 +88,7 @@ class DashboardScreen extends StatelessWidget {
                               } else if (label == 'Enseignants') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => EnseignantsScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else if (label == 'Paramètre') {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => UtilisateursScreen(superviseur: modeLabel == 'Superviseur')));
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => ParametresScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text('$label : bientôt disponible')),
