@@ -35,7 +35,17 @@ jobs:
           print(s)
           PYEOF
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm64
+      - name: Construction APK
+        run: |
+          set -o pipefail
+          flutter build apk --release --target-platform android-arm64 2>&1 | tee build.log
+      - name: Publier le journal si echec
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-log
+          name: Journal compilation Android
+          files: build.log
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: android-arm64
