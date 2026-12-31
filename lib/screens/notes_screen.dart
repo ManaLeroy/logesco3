@@ -266,7 +266,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(70, 16, 70, 8),
                     child: Column(children: [
                       if (widget.superviseur) ...[
                         _menu<String>('Établissement', etablissementId,
