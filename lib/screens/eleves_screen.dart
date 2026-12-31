@@ -365,19 +365,13 @@ class _ElevesScreenState extends State<ElevesScreen> {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.center),
-                ligne(
-                  [
-                    if (txt(etab['telephone']).isNotEmpty) 'Tél : ${etab['telephone']}',
-                    if (txt(etab['bp']).isNotEmpty) 'BP : ${etab['bp']}',
-                  ].join('   '),
-                  align: pw.TextAlign.center,
-                ),
-                if (txt(etab['email']).isNotEmpty)
-                  ligne('E-mail : ${etab['email']}', align: pw.TextAlign.center),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.right),
+                ligne('Tél : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}',
+                    align: pw.TextAlign.right),
+                ligne('E-mail : ${txt(etab['email'])}', align: pw.TextAlign.right),
                 ligne('Année Scolaire : ${widget.anneeScolaire}',
-                    gras: true, align: pw.TextAlign.center),
+                    gras: true, align: pw.TextAlign.right),
               ]),
             ),
             pw.SizedBox(
@@ -386,18 +380,19 @@ class _ElevesScreenState extends State<ElevesScreen> {
                 if (logo != null) pw.Image(logo, width: 64, height: 64),
                 pw.SizedBox(height: 4),
                 ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']),
-                    gras: true, taille: 9),
+                    gras: true, taille: 9, align: pw.TextAlign.center),
               ]),
             ),
             pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                ligne(txt(etab['pays']), gras: true, taille: 11),
-                ligne(txt(etab['devise']), italique: true),
-                if (txt(etab['region']).isNotEmpty) ligne("Région de l'${etab['region']}"),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                ligne(txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.center),
+                ligne(txt(etab['devise']), italique: true, align: pw.TextAlign.center),
+                if (txt(etab['region']).isNotEmpty)
+                  ligne("Région de l'${etab['region']}", align: pw.TextAlign.center),
                 if (txt(etab['departement']).isNotEmpty)
-                  ligne('Département de ${etab['departement']}'),
+                  ligne('Département de ${etab['departement']}', align: pw.TextAlign.center),
                 if (txt(etab['arrondissement']).isNotEmpty)
-                  ligne('Arrondissement de ${etab['arrondissement']}'),
+                  ligne('Arrondissement de ${etab['arrondissement']}', align: pw.TextAlign.center),
               ]),
             ),
           ],
