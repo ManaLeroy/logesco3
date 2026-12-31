@@ -166,11 +166,17 @@ class _CompetencesScreenState extends State<CompetencesScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(title: const Text('Compétences')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _formulaire(),
-        icon: const Icon(Icons.add),
-        label: const Text('Nouvelle compétence'),
-      ),
+      floatingActionButton: competences.isEmpty
+          ? FloatingActionButton.extended(
+              onPressed: () => _formulaire(),
+              icon: const Icon(Icons.add),
+              label: const Text('Nouvelle compétence'),
+            )
+          : FloatingActionButton.extended(
+              onPressed: () => _formulaire(competences.first),
+              icon: const Icon(Icons.edit),
+              label: const Text('Modifier la compétence'),
+            ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -206,7 +212,7 @@ class _CompetencesScreenState extends State<CompetencesScreen> {
                   ),
                   Expanded(
                     child: competences.isEmpty
-                        ? const Center(child: Text('Aucune compétence pour ce niveau, ce trimestre et cette matière'))
+                        ? const Center(child: Text('Aucune compétence pour ce niveau, ce trimestre et cette matière.\nUne seule compétence est autorisée par combinaison.'))
                         : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
                             children: [
