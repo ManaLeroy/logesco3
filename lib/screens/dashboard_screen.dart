@@ -98,7 +98,7 @@ class DashboardScreen extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(icon, size: 44, color: const Color(0xFF1565C0)),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 2),
                                 Text(label, textAlign: TextAlign.center),
                               ],
                             ),
