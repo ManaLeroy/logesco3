@@ -17,6 +17,17 @@ class _MatieresScreenState extends State<MatieresScreen> {
   String? etablissementId;
   bool loading = true;
 
+  List<Map<String, dynamic>> get parentes => matieres.where((m) => m['parent_id'] == null).toList();
+  List<Map<String, dynamic>> enfants(String id) => matieres.where((m) => m['parent_id'] == id).toList();
+
+  num coefficientTotal(Map<String, dynamic> m) {
+    final sous = enfants(m['id']);
+    if (sous.isEmpty) return (m['coefficient'] as num?) ?? 1;
+    return sous.fold<num>(0, (s, x) => s + ((x['coefficient'] as num?) ?? 1));
+  }
+
+  String fmt(num v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+
   @override
   void initState() {
     super.initState();
@@ -43,31 +54,62 @@ class _MatieresScreenState extends State<MatieresScreen> {
     });
   }
 
-  Future<void> _formulaire([Map<String, dynamic>? matiere]) async {
+  Future<void> _formulaire([Map<String, dynamic>? matiere, String? parentIdForce]) async {
     final nom = TextEditingController(text: matiere?['nom'] ?? '');
     final code = TextEditingController(text: matiere?['code'] ?? '');
+    final coef = TextEditingController(text: fmt((matiere?['coefficient'] as num?) ?? 1));
+    String? parentId = matiere?['parent_id'] ?? parentIdForce;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(matiere == null ? 'Nouvelle matière' : 'Modifier la matière'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nom *', hintText: 'Ex : Mathématiques')),
-          const SizedBox(height: 12),
-          TextField(controller: code, decoration: const InputDecoration(labelText: 'Code', hintText: 'Ex : MATH')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(matiere == null ? 'Nouvelle matière' : 'Modifier la matière'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nom *', hintText: 'Ex : Français')),
+            const SizedBox(height: 12),
+            TextField(controller: code, decoration: const InputDecoration(labelText: 'Code', hintText: 'Ex : FR')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: parentId,
+              decoration: const InputDecoration(labelText: 'Sous-matière de', border: OutlineInputBorder()),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('— Matière principale —')),
+                for (final p in parentes.where((p) => p['id'] != matiere?['id']))
+                  DropdownMenuItem<String?>(value: p['id'] as String, child: Text(p['nom'])),
+              ],
+              onChanged: (v) => setLocal(() => parentId = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: coef,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Coefficient',
+                helperText: parentId == null ? 'Si elle a des sous-matières, le total sera la somme des leurs' : null,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+          ],
+        ),
       ),
     );
     if (ok != true || nom.text.trim().isEmpty || etablissementId == null) return;
+    final valeurs = {
+      'nom': nom.text.trim(),
+      'code': code.text.trim(),
+      'parent_id': parentId,
+      'coefficient': num.tryParse(coef.text.replaceAll(',', '.')) ?? 1,
+    };
     final client = Supabase.instance.client;
     try {
       if (matiere == null) {
-        await client.from('matieres').insert({'nom': nom.text.trim(), 'code': code.text.trim(), 'etablissement_id': etablissementId});
+        await client.from('matieres').insert({...valeurs, 'etablissement_id': etablissementId});
       } else {
-        await client.from('matieres').update({'nom': nom.text.trim(), 'code': code.text.trim()}).eq('id', matiere['id']);
+        await client.from('matieres').update(valeurs).eq('id', matiere['id']);
       }
       _load();
     } catch (e) {
@@ -77,11 +119,12 @@ class _MatieresScreenState extends State<MatieresScreen> {
   }
 
   Future<void> _supprimer(Map<String, dynamic> matiere) async {
+    final sous = enfants(matiere['id']).length;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Supprimer la matière ?'),
-        content: Text(matiere['nom']),
+        content: Text(sous > 0 ? '${matiere['nom']} et ses $sous sous-matière(s) seront supprimées.' : matiere['nom']),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),
@@ -91,6 +134,37 @@ class _MatieresScreenState extends State<MatieresScreen> {
     if (ok != true) return;
     await Supabase.instance.client.from('matieres').delete().eq('id', matiere['id']);
     _load();
+  }
+
+  Widget _carte(Map<String, dynamic> m, {bool sous = false}) {
+    final total = coefficientTotal(m);
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      margin: EdgeInsets.fromLTRB(sous ? 48 : 16, 6, 16, 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E8F0))),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: sous ? Colors.blueGrey : _blue,
+          child: Icon(sous ? Icons.subdirectory_arrow_right : Icons.menu_book, color: Colors.white),
+        ),
+        title: Text(m['nom'], style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text([
+          if ((m['code'] ?? '') != '') 'Code : ${m['code']}',
+          'Coefficient : ${fmt(total)}${!sous && enfants(m['id']).isNotEmpty ? ' (somme des sous-matières)' : ''}',
+        ].join('  •  ')),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (!sous)
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline, color: _blue),
+              tooltip: 'Ajouter une sous-matière',
+              onPressed: () => _formulaire(null, m['id']),
+            ),
+          IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _supprimer(m)),
+        ]),
+        onTap: () => _formulaire(m),
+      ),
+    );
   }
 
   @override
@@ -123,27 +197,16 @@ class _MatieresScreenState extends State<MatieresScreen> {
                       ),
                     ),
                   Expanded(
-                    child: matieres.isEmpty
+                    child: parentes.isEmpty
                         ? const Center(child: Text('Aucune matière'))
-                        : ListView.builder(
+                        : ListView(
                             padding: const EdgeInsets.only(bottom: 90, top: 8),
-                            itemCount: matieres.length,
-                            itemBuilder: (_, i) {
-                              final m = matieres[i];
-                              return Card(
-                                elevation: 0,
-                                color: Colors.white,
-                                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                                child: ListTile(
-                                  leading: const CircleAvatar(backgroundColor: _blue, child: Icon(Icons.menu_book, color: Colors.white)),
-                                  title: Text(m['nom'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: (m['code'] ?? '') != '' ? Text('Code : ${m['code']}') : null,
-                                  trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _supprimer(m)),
-                                  onTap: () => _formulaire(m),
-                                ),
-                              );
-                            },
+                            children: [
+                              for (final p in parentes) ...[
+                                _carte(p),
+                                for (final s in enfants(p['id'])) _carte(s, sous: true),
+                              ],
+                            ],
                           ),
                   ),
                 ]),
