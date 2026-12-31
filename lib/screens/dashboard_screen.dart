@@ -86,7 +86,7 @@ class DashboardScreen extends StatelessWidget {
                               } else if (label == 'Élèves') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => ElevesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else if (label == 'Saisie des notes') {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => NotesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: annee)));
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => NotesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement, anneeScolaire: anneeScolaire)));
                               } else if (label == 'Compétences') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => CompetencesScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else if (label == 'Matières') {
