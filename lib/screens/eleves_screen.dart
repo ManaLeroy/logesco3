@@ -466,8 +466,9 @@ class _ElevesScreenState extends State<ElevesScreen> {
           pw.SizedBox(height: 24),
           pw.Row(children: [
             pw.Expanded(child: pw.SizedBox()),
+            pw.SizedBox(width: 130),
             pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
                 pw.Text(
                     'Fait à ${txt(etab['ville'])}, le ${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}'),
                 pw.SizedBox(height: 36),
