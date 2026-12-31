@@ -279,9 +279,8 @@ class _NotesScreenState extends State<NotesScreen> {
                       ],
                       Row(children: [
                         Expanded(
-                          flex: 2,
                           child: _menu<String>('Classe', classeId,
-                              [for (final c in classes) DropdownMenuItem(value: c['id'] as String, child: Text('${c['nom']} (${c['niveau']})'))],
+                              [for (final c in classes) DropdownMenuItem(value: c['id'] as String, child: Text(c['nom']))],
                               (v) { setState(() => classeId = v); _recharger(); }),
                         ),
                         const SizedBox(width: 12),
