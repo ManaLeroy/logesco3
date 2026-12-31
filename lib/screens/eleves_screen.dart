@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:excel/excel.dart';
+import 'package:spreadsheet_decoder/spreadsheet_decoder.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
@@ -133,16 +134,14 @@ class _ElevesScreenState extends State<ElevesScreen> {
     return r;
   }
 
-  String _cellText(Data? cell) {
-    final v = cell?.value;
+  String _cellText(dynamic v) {
     if (v == null) return '';
-    if (v is DateCellValue) {
+    if (v is DateTime) {
       return '${v.year}-${v.month.toString().padLeft(2, '0')}-${v.day.toString().padLeft(2, '0')}';
     }
-    if (v is DateTimeCellValue) {
-      return '${v.year}-${v.month.toString().padLeft(2, '0')}-${v.day.toString().padLeft(2, '0')}';
-    }
-    return v.toString().trim();
+    var t = v.toString().trim();
+    if (t.endsWith('.0')) t = t.substring(0, t.length - 2);
+    return t;
   }
 
   String? _dateIso(String t) {
@@ -205,15 +204,15 @@ class _ElevesScreenState extends State<ElevesScreen> {
     var ok = 0;
     final erreurs = <String>[];
     try {
-      final excel = Excel.decodeBytes(bytes);
-      final sheet = excel.tables[excel.tables.keys.first]!;
-      final rows = sheet.rows;
+      final decoder = SpreadsheetDecoder.decodeBytes(bytes);
+      final table = decoder.tables.values.first;
+      final rows = table.rows;
       if (rows.isEmpty) throw 'Fichier vide';
       final colonnes = <String, int>{};
       for (var i = 0; i < rows.first.length; i++) {
         colonnes[_norm(_cellText(rows.first[i]))] = i;
       }
-      String val(List<Data?> row, String entete) {
+      String val(List<dynamic> row, String entete) {
         final i = colonnes[_norm(entete)];
         if (i == null || i >= row.length) return '';
         return _cellText(row[i]);
