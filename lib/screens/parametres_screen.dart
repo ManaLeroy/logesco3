@@ -4,6 +4,7 @@ import 'utilisateurs_screen.dart';
 import 'matieres_grille_screen.dart';
 import 'enseignants_screen.dart';
 import 'options_classe_screen.dart';
+import 'prof_matiere_screen.dart';
 
 class ParametresScreen extends StatelessWidget {
   final bool superviseur;
@@ -22,8 +23,8 @@ class ParametresScreen extends StatelessWidget {
       (Icons.translate, 'Options par classe', 'Langue choisie par chaque classe',
           () => ouvrir(OptionsClasseScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
       (Icons.star, 'Professeur principal', 'Un par classe, parmi les enseignants de la classe', null),
-      (Icons.person, 'Professeurs', 'Liste des enseignants',
-          () => ouvrir(EnseignantsScreen(superviseur: superviseur, etablissementNom: etablissementNom))),
+      (Icons.person, 'Professeurs', 'Affectations : classes et matières de chaque professeur',
+          () => ouvrir(ProfMatiereScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
     ];
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
