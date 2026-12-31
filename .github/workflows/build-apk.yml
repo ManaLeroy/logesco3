@@ -18,6 +18,22 @@ jobs:
         run: |
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="LoGeSco"|' android/app/src/main/AndroidManifest.xml
+      - name: Desugaring pour les paquets de fichiers
+        run: |
+          python3 <<'PYEOF'
+          import pathlib, re
+          p = pathlib.Path('android/app/build.gradle.kts')
+          s = p.read_text()
+          if 'isCoreLibraryDesugaringEnabled' not in s:
+              s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+          if 'desugar_jdk_libs' not in s:
+              if 'dependencies {' in s:
+                  s = s.replace('dependencies {', 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
+              else:
+                  s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          p.write_text(s)
+          print(s)
+          PYEOF
       - run: flutter pub get
       - run: flutter build apk --release --target-platform android-arm64
       - uses: softprops/action-gh-release@v2
