@@ -57,6 +57,7 @@ class _MatieresScreenState extends State<MatieresScreen> {
   Future<void> _formulaire([Map<String, dynamic>? matiere, String? parentIdForce]) async {
     final nom = TextEditingController(text: matiere?['nom'] ?? '');
     final code = TextEditingController(text: matiere?['code'] ?? '');
+    final groupe = TextEditingController(text: matiere?['groupe_option'] ?? '');
     final coef = TextEditingController(text: fmt((matiere?['coefficient'] as num?) ?? 1));
     String? parentId = matiere?['parent_id'] ?? parentIdForce;
     final ok = await showDialog<bool>(
@@ -68,6 +69,8 @@ class _MatieresScreenState extends State<MatieresScreen> {
             TextField(controller: nom, decoration: const InputDecoration(labelText: 'Nom *', hintText: 'Ex : Français')),
             const SizedBox(height: 12),
             TextField(controller: code, decoration: const InputDecoration(labelText: 'Code', hintText: 'Ex : FR')),
+            const SizedBox(height: 12),
+            TextField(controller: groupe, decoration: const InputDecoration(labelText: "Groupe d'option", hintText: 'Ex : LV2 pour Allemand, Espagnol, Chinois')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               initialValue: parentId,
@@ -151,6 +154,7 @@ class _MatieresScreenState extends State<MatieresScreen> {
         title: Text(m['nom'], style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text([
           if ((m['code'] ?? '') != '') 'Code : ${m['code']}',
+          if ((m['groupe_option'] ?? '') != '') "Option : ${m['groupe_option']}",
           'Coefficient : ${fmt(total)}${!sous && enfants(m['id']).isNotEmpty ? ' (somme des sous-matières)' : ''}',
         ].join('  •  ')),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
