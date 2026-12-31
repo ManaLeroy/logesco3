@@ -21,7 +21,7 @@ class DashboardScreen extends StatelessWidget {
       (Icons.apartment, 'Établissements'),
       (Icons.meeting_room, 'Classes'),
       (Icons.groups, 'Élèves'),
-      (Icons.menu_book, 'Matières'),
+      (Icons.menu_book, 'Matières'), (Icons.workspace_premium, 'Compétences'),
       (Icons.edit_note, 'Saisie des notes'),
       (Icons.description, 'Synthèses'),
       (Icons.person, 'Enseignants'),
