@@ -222,7 +222,7 @@ class _NotesScreenState extends State<NotesScreen> {
     return DropdownButtonFormField<T>(
       initialValue: valeur,
       isExpanded: true,
-      decoration: InputDecoration(labelText: label, filled: true, fillColor: Colors.white, border: const OutlineInputBorder()),
+      decoration: InputDecoration(labelText: label, filled: true, fillColor: Colors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), border: const OutlineInputBorder()),
       items: items,
       onChanged: onChanged,
     );
@@ -266,7 +266,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(70, 16, 70, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Column(children: [
                       if (widget.superviseur) ...[
                         _menu<String>('Établissement', etablissementId,
@@ -275,7 +275,7 @@ class _NotesScreenState extends State<NotesScreen> {
                               setState(() { etablissementId = v; classeId = null; matiereId = null; loading = true; });
                               await _load();
                             }),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                       ],
                       Row(children: [
                         Expanded(
@@ -289,7 +289,7 @@ class _NotesScreenState extends State<NotesScreen> {
                             [for (final t in [1, 2, 3]) DropdownMenuItem(value: t, child: Text('Trimestre $t'))],
                             (v) { setState(() => trimestre = v ?? 1); _recharger(); })),
                       ]),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       _menu<String>('Matière ou sous-matière', matiereId,
                           [for (final m in matieresTriees) DropdownMenuItem(value: m['id'] as String, child: Text(libelleMatiere(m)))],
                           (v) { setState(() => matiereId = v); _recharger(); }),
