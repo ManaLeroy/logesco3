@@ -4,6 +4,10 @@ import 'package:spreadsheet_decoder/spreadsheet_decoder.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -281,6 +285,183 @@ class _ElevesScreenState extends State<ElevesScreen> {
     );
   }
 
+  Future<void> _imprimerListe() async {
+    if (etablissementId == null) return;
+    final client = Supabase.instance.client;
+    final classesData = await client
+        .from('classes').select('id, nom').eq('etablissement_id', etablissementId!).order('nom');
+    final classes = List<Map<String, dynamic>>.from(classesData);
+    if (!mounted) return;
+    if (classes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Crée d'abord une classe"), backgroundColor: Colors.red),
+      );
+      return;
+    }
+    String? classeId = classes.first['id'];
+    String classeNom = classes.first['nom'];
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Imprimer quelle classe ?'),
+        content: StatefulBuilder(
+          builder: (ctx, setLocal) => DropdownButtonFormField<String>(
+            initialValue: classeId,
+            decoration: const InputDecoration(labelText: 'Classe', border: OutlineInputBorder()),
+            items: [
+              for (final cl in classes)
+                DropdownMenuItem(value: cl['id'] as String, child: Text(cl['nom'])),
+            ],
+            onChanged: (v) => setLocal(() {
+              classeId = v;
+              classeNom = classes.firstWhere((c) => c['id'] == v)['nom'];
+            }),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Imprimer')),
+        ],
+      ),
+    );
+    if (confirme != true || classeId == null) return;
+
+    final etab = await client
+        .from('etablissements').select().eq('id', etablissementId!).single();
+    final annee = await client
+        .from('annees_scolaires').select('id').eq('libelle', widget.anneeScolaire).single();
+    final ins = await client
+        .from('inscriptions')
+        .select('redoublant, eleves(*)')
+        .eq('classe_id', classeId!)
+        .eq('annee_id', annee['id']);
+    final liste = List<Map<String, dynamic>>.from(ins);
+    liste.sort((a, b) => '${a['eleves']['nom']} ${a['eleves']['prenom']}'
+        .compareTo('${b['eleves']['nom']} ${b['eleves']['prenom']}'));
+
+    pw.MemoryImage? logo;
+    if (etab['logo_url'] != null) {
+      try {
+        final r = await http.get(Uri.parse(etab['logo_url']));
+        if (r.statusCode == 200) logo = pw.MemoryImage(r.bodyBytes);
+      } catch (_) {}
+    }
+
+    String txt(dynamic v) => (v ?? '').toString();
+    pw.Widget ligne(String t, {bool gras = false, bool italique = false, double taille = 10}) {
+      if (t.isEmpty) return pw.SizedBox();
+      return pw.Text(t,
+          style: pw.TextStyle(
+            fontSize: taille,
+            fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal,
+            fontStyle: italique ? pw.FontStyle.italic : pw.FontStyle.normal,
+          ));
+    }
+
+    pw.Widget entete() {
+      return pw.Column(children: [
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                ligne(txt(etab['nom']), gras: true, taille: 12),
+                if (txt(etab['bp']).isNotEmpty) ligne('BP : ${etab['bp']}'),
+                if (txt(etab['telephone']).isNotEmpty) ligne('Tél : ${etab['telephone']}'),
+                if (txt(etab['email']).isNotEmpty) ligne('E-mail : ${etab['email']}'),
+                ligne('Année Scolaire : ${widget.anneeScolaire}', gras: true),
+              ]),
+            ),
+            pw.SizedBox(
+              width: 130,
+              child: pw.Column(children: [
+                if (logo != null) pw.Image(logo, width: 64, height: 64),
+                pw.SizedBox(height: 4),
+                ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']),
+                    gras: true, taille: 9),
+              ]),
+            ),
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+                ligne(txt(etab['pays']), gras: true, taille: 11),
+                ligne(txt(etab['devise']), italique: true),
+                if (txt(etab['region']).isNotEmpty) ligne("Région de l'${etab['region']}"),
+                if (txt(etab['departement']).isNotEmpty)
+                  ligne('Département de ${etab['departement']}'),
+                if (txt(etab['arrondissement']).isNotEmpty)
+                  ligne('Arrondissement de ${etab['arrondissement']}'),
+              ]),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 8),
+        pw.Divider(thickness: 1.2),
+        pw.SizedBox(height: 10),
+      ]);
+    }
+
+    final doc = pw.Document();
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(36, 30, 36, 30),
+        header: (_) => entete(),
+        footer: (ctx) => pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text('Page ${ctx.pageNumber} / ${ctx.pagesCount}',
+              style: const pw.TextStyle(fontSize: 9)),
+        ),
+        build: (_) => [
+          pw.Center(
+            child: pw.Text('LISTE DÉFINITIVE DES ÉLÈVES',
+                style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Center(
+            child: pw.Text('Classe : $classeNom',
+                style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          ),
+          pw.SizedBox(height: 12),
+          pw.TableHelper.fromTextArray(
+            headers: ['N°', 'Matricule', 'Nom et prénom', 'Sexe', 'Né(e) le', 'À', 'Red.'],
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            columnWidths: {
+              0: const pw.FixedColumnWidth(30),
+              1: const pw.FixedColumnWidth(95),
+              2: const pw.FlexColumnWidth(),
+              3: const pw.FixedColumnWidth(38),
+              4: const pw.FixedColumnWidth(72),
+              5: const pw.FixedColumnWidth(85),
+              6: const pw.FixedColumnWidth(38),
+            },
+            data: [
+              for (var i = 0; i < liste.length; i++)
+                [
+                  '${i + 1}',
+                  txt(liste[i]['eleves']['matricule']),
+                  '${txt(liste[i]['eleves']['nom'])} ${txt(liste[i]['eleves']['prenom'])}',
+                  txt(liste[i]['eleves']['sexe']).startsWith('F') ? 'F' : 'M',
+                  txt(liste[i]['eleves']['date_naissance']),
+                  txt(liste[i]['eleves']['lieu_naissance']),
+                  liste[i]['redoublant'] == true ? 'Oui' : '',
+                ],
+            ],
+          ),
+          pw.SizedBox(height: 14),
+          pw.Text('Effectif total : ${liste.length} élève(s)',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        ],
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (_) async => doc.save(),
+      name: 'liste_eleves_$classeNom.pdf',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibles = eleves.where((e) =>
@@ -290,6 +471,11 @@ class _ElevesScreenState extends State<ElevesScreen> {
       appBar: AppBar(
         title: const Text('Élèves'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.print),
+            tooltip: 'Imprimer la liste par classe',
+            onPressed: _imprimerListe,
+          ),
           IconButton(
             icon: const Icon(Icons.download),
             tooltip: 'Télécharger le modèle Excel',
