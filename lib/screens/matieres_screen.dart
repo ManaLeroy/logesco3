@@ -58,7 +58,6 @@ class _MatieresScreenState extends State<MatieresScreen> {
     final nom = TextEditingController(text: matiere?['nom'] ?? '');
     final code = TextEditingController(text: matiere?['code'] ?? '');
     final groupe = TextEditingController(text: matiere?['groupe_option'] ?? '');
-    final coef = TextEditingController(text: fmt((matiere?['coefficient'] as num?) ?? 1));
     String? parentId = matiere?['parent_id'] ?? parentIdForce;
     final ok = await showDialog<bool>(
       context: context,
@@ -82,16 +81,6 @@ class _MatieresScreenState extends State<MatieresScreen> {
               ],
               onChanged: (v) => setLocal(() => parentId = v),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: coef,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Coefficient',
-                helperText: parentId == null ? 'Si elle a des sous-matières, le total sera la somme des leurs' : null,
-                border: const OutlineInputBorder(),
-              ),
-            ),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -105,7 +94,7 @@ class _MatieresScreenState extends State<MatieresScreen> {
       'nom': nom.text.trim(),
       'code': code.text.trim(),
       'parent_id': parentId,
-      'coefficient': num.tryParse(coef.text.replaceAll(',', '.')) ?? 1,
+      'groupe_option': groupe.text.trim(),
     };
     final client = Supabase.instance.client;
     try {
@@ -155,7 +144,6 @@ class _MatieresScreenState extends State<MatieresScreen> {
         subtitle: Text([
           if ((m['code'] ?? '') != '') 'Code : ${m['code']}',
           if ((m['groupe_option'] ?? '') != '') "Option : ${m['groupe_option']}",
-          'Coefficient : ${fmt(total)}${!sous && enfants(m['id']).isNotEmpty ? ' (somme des sous-matières)' : ''}',
         ].join('  •  ')),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (!sous)
