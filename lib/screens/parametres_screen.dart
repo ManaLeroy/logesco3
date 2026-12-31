@@ -5,6 +5,7 @@ import 'matieres_grille_screen.dart';
 import 'enseignants_screen.dart';
 import 'options_classe_screen.dart';
 import 'prof_matiere_screen.dart';
+import 'prof_classe_screen.dart';
 
 class ParametresScreen extends StatelessWidget {
   final bool superviseur;
@@ -22,7 +23,8 @@ class ParametresScreen extends StatelessWidget {
           () => ouvrir(MatieresGrilleScreen(superviseur: superviseur, etablissementNom: etablissementNom))),
       (Icons.translate, 'Options par classe', 'Langue choisie par chaque classe',
           () => ouvrir(OptionsClasseScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
-      (Icons.star, 'Professeur principal', 'Un par classe, parmi les enseignants de la classe', null),
+      (Icons.star, 'Professeur principal', 'Un par classe, parmi les enseignants de la classe',
+          () => ouvrir(ProfClasseScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
       (Icons.person, 'Professeurs', 'Affectations : classes et matières de chaque professeur',
           () => ouvrir(ProfMatiereScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
     ];
