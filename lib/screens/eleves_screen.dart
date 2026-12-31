@@ -365,13 +365,13 @@ class _ElevesScreenState extends State<ElevesScreen> {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-                ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.right),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.left),
                 ligne('Tél : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}',
-                    align: pw.TextAlign.right),
-                ligne('E-mail : ${txt(etab['email'])}', align: pw.TextAlign.right),
+                    align: pw.TextAlign.left),
+                ligne('E-mail : ${txt(etab['email'])}', align: pw.TextAlign.left),
                 ligne('Année Scolaire : ${widget.anneeScolaire}',
-                    gras: true, align: pw.TextAlign.right),
+                    gras: true, align: pw.TextAlign.left),
               ]),
             ),
             pw.SizedBox(
@@ -420,13 +420,24 @@ class _ElevesScreenState extends State<ElevesScreen> {
                 style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
           ),
           pw.SizedBox(height: 4),
-          pw.Center(
-            child: pw.Text('Classe : $classeNom',
-                style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-          ),
+          pw.Row(children: [
+            pw.Expanded(
+              child: pw.Text('Classe : $classeNom',
+                  style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+            ),
+            pw.Expanded(
+              child: pw.Text(
+                'Eff : ${liste.length}    G : ${liste.where((e) => !txt(e['eleves']['sexe']).startsWith('F')).length}    F : ${liste.where((e) => txt(e['eleves']['sexe']).startsWith('F')).length}',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+              ),
+            ),
+            pw.Expanded(child: pw.SizedBox()),
+          ]),
           pw.SizedBox(height: 12),
           pw.TableHelper.fromTextArray(
             headers: ['N°', 'Matricule', 'Nom et prénom', 'Sexe', 'Né(e) le', 'À', 'Red.'],
+            border: pw.TableBorder.all(width: 0.5, color: PdfColors.grey700),
             headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
             headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
             cellStyle: const pw.TextStyle(fontSize: 10),
@@ -452,9 +463,19 @@ class _ElevesScreenState extends State<ElevesScreen> {
                 ],
             ],
           ),
-          pw.SizedBox(height: 14),
-          pw.Text('Effectif total : ${liste.length} élève(s)',
-              style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 24),
+          pw.Row(children: [
+            pw.Expanded(child: pw.SizedBox()),
+            pw.Expanded(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Text(
+                    'Fait à ${txt(etab['ville'])}, le ${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}'),
+                pw.SizedBox(height: 36),
+                pw.Text("Le Chef d'Établissement",
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              ]),
+            ),
+          ]),
         ],
       ),
     );
