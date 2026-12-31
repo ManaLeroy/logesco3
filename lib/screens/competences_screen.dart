@@ -1,3 +1,8 @@
+import 'dart:typed_data';
+import 'package:excel/excel.dart';
+import 'package:spreadsheet_decoder/spreadsheet_decoder.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -151,6 +156,146 @@ class _CompetencesScreenState extends State<CompetencesScreen> {
     _recharger();
   }
 
+
+  String _norm(String t) {
+    var r = t.toLowerCase().trim();
+    const accents = {'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'î': 'i', 'ô': 'o', 'û': 'u', 'ç': 'c'};
+    accents.forEach((k, v) => r = r.replaceAll(k, v));
+    return r.replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  String _cellText(dynamic v) {
+    if (v == null) return '';
+    var t = v.toString().trim();
+    if (t.endsWith('.0')) t = t.substring(0, t.length - 2);
+    return t;
+  }
+
+  Future<void> _telechargerModele() async {
+    final excel = Excel.createExcel();
+    final sheet = excel['Compétences'];
+    excel.setDefaultSheet('Compétences');
+    if (excel.tables.containsKey('Sheet1')) excel.delete('Sheet1');
+    const entetes = ['Niveau', 'Trimestre', 'Matière', 'Compétence'];
+    sheet.appendRow([for (final h in entetes) TextCellValue(h)]);
+    const largeurs = [14.0, 12.0, 38.0, 60.0];
+    for (var i = 0; i < entetes.length; i++) {
+      sheet.setColumnWidth(i, largeurs[i]);
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0)).cellStyle = CellStyle(
+        bold: true,
+        backgroundColorHex: ExcelColor.fromHexString('#1565C0'),
+        fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
+      );
+    }
+    final niveauExemple = niveaux.isNotEmpty ? niveaux.first : '6ème';
+    for (final m in matieresTriees) {
+      sheet.appendRow([
+        TextCellValue(niveauExemple),
+        TextCellValue('1'),
+        TextCellValue(libelleMatiere(m)),
+        TextCellValue(''),
+      ]);
+    }
+    final bytes = excel.encode();
+    if (bytes == null) return;
+    await Share.shareXFiles(
+      [
+        XFile.fromData(
+          Uint8List.fromList(bytes),
+          name: 'modele_competences.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
+      ],
+      subject: 'Modèle des compétences',
+    );
+  }
+
+  Future<void> _importer() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['xlsx'],
+      withData: true,
+    );
+    final bytes = picked?.files.single.bytes;
+    if (bytes == null) return;
+    setState(() => loading = true);
+    var ok = 0;
+    final erreurs = <String>[];
+    try {
+      final decoder = SpreadsheetDecoder.decodeBytes(bytes);
+      final table = decoder.tables.values.first;
+      final rows = table.rows;
+      if (rows.isEmpty) throw 'Fichier vide';
+      final colonnes = <String, int>{};
+      for (var i = 0; i < rows.first.length; i++) {
+        colonnes[_norm(_cellText(rows.first[i]))] = i;
+      }
+      String val(List<dynamic> row, String entete) {
+        final i = colonnes[_norm(entete)];
+        if (i == null || i >= row.length) return '';
+        return _cellText(row[i]);
+      }
+      final parNom = <String, String>{};
+      for (final m in matieres) {
+        parNom[_norm(libelleMatiere(m))] = m['id'];
+        parNom.putIfAbsent(_norm(m['nom']), () => m['id']);
+      }
+      final client = Supabase.instance.client;
+      for (var r = 1; r < rows.length; r++) {
+        final row = rows[r];
+        final libelle = val(row, 'Compétence');
+        if (libelle.isEmpty) continue;
+        try {
+          final niveauLu = val(row, 'Niveau');
+          final niveauTrouve = niveaux.firstWhere(
+            (n) => _norm(n) == _norm(niveauLu),
+            orElse: () => '',
+          );
+          if (niveauTrouve.isEmpty) throw 'niveau inconnu : $niveauLu';
+          final trimestreLu = int.tryParse(val(row, 'Trimestre').replaceAll(RegExp(r'[^0-9]'), ''));
+          if (trimestreLu == null || trimestreLu < 1 || trimestreLu > 3) {
+            throw 'trimestre invalide : ${val(row, 'Trimestre')}';
+          }
+          final matiereLue = val(row, 'Matière');
+          final idMatiere = parNom[_norm(matiereLue)];
+          if (idMatiere == null) throw 'matière inconnue : $matiereLue';
+          await client.from('competences').upsert(
+            {
+              'matiere_id': idMatiere,
+              'niveau': niveauTrouve,
+              'trimestre': trimestreLu,
+              'libelle': libelle,
+            },
+            onConflict: 'matiere_id,niveau,trimestre',
+          );
+          ok++;
+        } catch (e) {
+          erreurs.add('Ligne ${r + 1} : $e');
+        }
+      }
+    } catch (e) {
+      erreurs.add('$e');
+    }
+    await _loadCompetences();
+    if (!mounted) return;
+    setState(() => loading = false);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import des compétences'),
+        content: SingleChildScrollView(
+          child: Text([
+            '$ok compétence(s) importée(s).',
+            if (erreurs.isNotEmpty) '\nErreurs :\n${erreurs.join('\n')}',
+          ].join('\n')),
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
   Widget _menu<T>(String label, T? valeur, List<DropdownMenuItem<T>> items, ValueChanged<T?> onChanged) {
     return DropdownButtonFormField<T>(
       initialValue: valeur,
@@ -165,7 +310,13 @@ class _CompetencesScreenState extends State<CompetencesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
-      appBar: AppBar(title: const Text('Compétences')),
+      appBar: AppBar(
+        title: const Text('Compétences'),
+        actions: [
+          IconButton(icon: const Icon(Icons.download), tooltip: 'Télécharger le modèle', onPressed: _telechargerModele),
+          IconButton(icon: const Icon(Icons.upload_file), tooltip: 'Importer', onPressed: _importer),
+        ],
+      ),
       floatingActionButton: competences.isEmpty
           ? FloatingActionButton.extended(
               onPressed: () => _formulaire(),
