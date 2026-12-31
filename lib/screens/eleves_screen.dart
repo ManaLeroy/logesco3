@@ -348,9 +348,10 @@ class _ElevesScreenState extends State<ElevesScreen> {
     }
 
     String txt(dynamic v) => (v ?? '').toString();
-    pw.Widget ligne(String t, {bool gras = false, bool italique = false, double taille = 10}) {
+    pw.Widget ligne(String t, {bool gras = false, bool italique = false, double taille = 10, pw.TextAlign align = pw.TextAlign.left}) {
       if (t.isEmpty) return pw.SizedBox();
       return pw.Text(t,
+          textAlign: align,
           style: pw.TextStyle(
             fontSize: taille,
             fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal,
@@ -364,12 +365,19 @@ class _ElevesScreenState extends State<ElevesScreen> {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Expanded(
-              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                ligne(txt(etab['nom']), gras: true, taille: 12),
-                if (txt(etab['bp']).isNotEmpty) ligne('BP : ${etab['bp']}'),
-                if (txt(etab['telephone']).isNotEmpty) ligne('Tél : ${etab['telephone']}'),
-                if (txt(etab['email']).isNotEmpty) ligne('E-mail : ${etab['email']}'),
-                ligne('Année Scolaire : ${widget.anneeScolaire}', gras: true),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+                ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.center),
+                ligne(
+                  [
+                    if (txt(etab['telephone']).isNotEmpty) 'Tél : ${etab['telephone']}',
+                    if (txt(etab['bp']).isNotEmpty) 'BP : ${etab['bp']}',
+                  ].join('   '),
+                  align: pw.TextAlign.center,
+                ),
+                if (txt(etab['email']).isNotEmpty)
+                  ligne('E-mail : ${etab['email']}', align: pw.TextAlign.center),
+                ligne('Année Scolaire : ${widget.anneeScolaire}',
+                    gras: true, align: pw.TextAlign.center),
               ]),
             ),
             pw.SizedBox(
