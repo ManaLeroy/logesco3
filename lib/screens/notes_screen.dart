@@ -21,7 +21,6 @@ class _NotesScreenState extends State<NotesScreen> {
   String? classeId;
   String? matiereId;
   String? anneeId;
-  String competenceLibelle = '';
   int trimestre = 1;
   bool loading = true;
   bool enregistrement = false;
@@ -97,7 +96,6 @@ class _NotesScreenState extends State<NotesScreen> {
 
   Future<void> _loadElevesEtNotes() async {
     eleves = [];
-    competenceLibelle = '';
     if (classeId == null || anneeId == null) return;
     final client = Supabase.instance.client;
     final inscriptions = await client.from('inscriptions')
@@ -110,17 +108,6 @@ class _NotesScreenState extends State<NotesScreen> {
     ]..sort((a, b) => '${a['nom']} ${a['prenom'] ?? ''}'
         .toLowerCase()
         .compareTo('${b['nom']} ${b['prenom'] ?? ''}'.toLowerCase()));
-
-    final niveau = classeChoisie?['niveau'];
-    if (matiereId != null && niveau != null) {
-      final competence = await client.from('competences')
-          .select('libelle')
-          .eq('matiere_id', matiereId!)
-          .eq('niveau', niveau)
-          .eq('trimestre', trimestre)
-          .maybeSingle();
-      competenceLibelle = competence?['libelle'] ?? '';
-    }
 
     final anciennes = <String, String>{};
     if (matiereId != null && eleves.isNotEmpty) {
@@ -306,14 +293,6 @@ class _NotesScreenState extends State<NotesScreen> {
                       _menu<String>('Matière ou sous-matière', matiereId,
                           [for (final m in matieresTriees) DropdownMenuItem(value: m['id'] as String, child: Text(libelleMatiere(m)))],
                           (v) { setState(() => matiereId = v); _recharger(); }),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE3F2FD),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
                         child: Text(
                           competenceLibelle.isEmpty
                               ? 'Compétence : non définie pour ce niveau, ce trimestre et cette matière'
