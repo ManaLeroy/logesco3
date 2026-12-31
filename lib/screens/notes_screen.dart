@@ -21,7 +21,6 @@ class _NotesScreenState extends State<NotesScreen> {
   String? classeId;
   String? matiereId;
   String? anneeId;
-  String? competenceId;
   String competenceLibelle = '';
   int trimestre = 1;
   bool loading = true;
@@ -98,7 +97,6 @@ class _NotesScreenState extends State<NotesScreen> {
 
   Future<void> _loadElevesEtNotes() async {
     eleves = [];
-    competenceId = null;
     competenceLibelle = '';
     if (classeId == null || anneeId == null) return;
     final client = Supabase.instance.client;
@@ -116,25 +114,24 @@ class _NotesScreenState extends State<NotesScreen> {
     final niveau = classeChoisie?['niveau'];
     if (matiereId != null && niveau != null) {
       final competence = await client.from('competences')
-          .select('id, libelle')
+          .select('libelle')
           .eq('matiere_id', matiereId!)
           .eq('niveau', niveau)
           .eq('trimestre', trimestre)
           .maybeSingle();
-      competenceId = competence?['id'];
       competenceLibelle = competence?['libelle'] ?? '';
     }
 
     final anciennes = <String, String>{};
     if (matiereId != null && eleves.isNotEmpty) {
       final notes = await client.from('notes')
-          .select('eleve_id, valeur, code')
+          .select('eleve_id, evaluation, valeur, code')
           .eq('classe_id', classeId!)
           .eq('matiere_id', matiereId!)
           .eq('trimestre', trimestre)
           .eq('annee_id', anneeId!);
       for (final n in notes) {
-        anciennes[n['eleve_id']] = n['code'] ??
+        anciennes['${n['eleve_id']}_${n['evaluation']}'] = n['code'] ??
             (n['valeur'] as num).toStringAsFixed(2).replaceAll('.', ',');
       }
     }
@@ -143,7 +140,8 @@ class _NotesScreenState extends State<NotesScreen> {
     }
     champs = {
       for (final e in eleves)
-        e['id'] as String: TextEditingController(text: anciennes[e['id']] ?? ''),
+        for (final ev in [1, 2])
+          '${e['id']}_$ev': TextEditingController(text: anciennes['${e['id']}_$ev'] ?? ''),
     };
   }
 
@@ -156,40 +154,44 @@ class _NotesScreenState extends State<NotesScreen> {
   Future<void> _enregistrer() async {
     if (classeId == null || matiereId == null || anneeId == null) return;
     final lignes = <Map<String, dynamic>>[];
-    final aSupprimer = <String>[];
+    final aSupprimer = <Map<String, dynamic>>[];
     for (final e in eleves) {
-      final texte = champs[e['id']]!.text.trim().toUpperCase();
       final nom = '${e['nom']} ${e['prenom'] ?? ''}'.trim();
-      if (texte.isEmpty) {
-        aSupprimer.add(e['id']);
-      } else if (texte == 'A' || texte == 'J') {
-        lignes.add({
-          'eleve_id': e['id'],
-          'classe_id': classeId,
-          'matiere_id': matiereId,
-          'trimestre': trimestre,
-          'annee_id': anneeId,
-          'valeur': null,
-          'code': texte,
-        });
-      } else {
-        final valeur = double.tryParse(texte.replaceAll(',', '.'));
-        if (valeur == null || valeur < 0 || valeur > 20) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Note invalide pour $nom : $texte (0 à 20, A ou J)'),
-            backgroundColor: Colors.red,
-          ));
-          return;
+      for (final ev in [1, 2]) {
+        final texte = champs['${e['id']}_$ev']!.text.trim().toUpperCase();
+        if (texte.isEmpty) {
+          aSupprimer.add({'eleve_id': e['id'], 'evaluation': ev});
+        } else if (texte == 'A' || texte == 'J') {
+          lignes.add({
+            'eleve_id': e['id'],
+            'classe_id': classeId,
+            'matiere_id': matiereId,
+            'trimestre': trimestre,
+            'evaluation': ev,
+            'annee_id': anneeId,
+            'valeur': null,
+            'code': texte,
+          });
+        } else {
+          final valeur = double.tryParse(texte.replaceAll(',', '.'));
+          if (valeur == null || valeur < 0 || valeur > 20) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Note invalide pour $nom, évaluation $ev : $texte (0 à 20, A ou J)'),
+              backgroundColor: Colors.red,
+            ));
+            return;
+          }
+          lignes.add({
+            'eleve_id': e['id'],
+            'classe_id': classeId,
+            'matiere_id': matiereId,
+            'trimestre': trimestre,
+            'evaluation': ev,
+            'annee_id': anneeId,
+            'valeur': double.parse(valeur.toStringAsFixed(2)),
+            'code': null,
+          });
         }
-        lignes.add({
-          'eleve_id': e['id'],
-          'classe_id': classeId,
-          'matiere_id': matiereId,
-          'trimestre': trimestre,
-          'annee_id': anneeId,
-          'valeur': double.parse(valeur.toStringAsFixed(2)),
-          'code': null,
-        });
       }
     }
     setState(() => enregistrement = true);
@@ -198,16 +200,23 @@ class _NotesScreenState extends State<NotesScreen> {
       if (lignes.isNotEmpty) {
         await client.from('notes').upsert(
           lignes,
-          onConflict: 'eleve_id,classe_id,matiere_id,trimestre,annee_id',
+          onConflict: 'eleve_id,classe_id,matiere_id,trimestre,evaluation,annee_id',
         );
       }
-      if (aSupprimer.isNotEmpty) {
-        await client.from('notes').delete()
-            .eq('classe_id', classeId!)
-            .eq('matiere_id', matiereId!)
-            .eq('trimestre', trimestre)
-            .eq('annee_id', anneeId!)
-            .inFilter('eleve_id', aSupprimer);
+      for (final ev in [1, 2]) {
+        final ids = [
+          for (final s in aSupprimer)
+            if (s['evaluation'] == ev) s['eleve_id'],
+        ];
+        if (ids.isNotEmpty) {
+          await client.from('notes').delete()
+              .eq('classe_id', classeId!)
+              .eq('matiere_id', matiereId!)
+              .eq('trimestre', trimestre)
+              .eq('evaluation', ev)
+              .eq('annee_id', anneeId!)
+              .inFilter('eleve_id', ids);
+        }
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -232,14 +241,35 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
+  Widget _champNote(Map<String, dynamic> eleve, int evaluation, int rang) {
+    return FocusTraversalOrder(
+      order: NumericFocusOrder((evaluation - 1) * 10000.0 + rang),
+      child: TextField(
+        controller: champs['${eleve['id']}_$evaluation'],
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.next,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,AaJj]')),
+          LengthLimitingTextInputFormatter(5),
+        ],
+        decoration: const InputDecoration(
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          border: OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(title: const Text('Saisie des notes')),
       floatingActionButton: FloatingActionButton.extended(
-              onPressed: enregistrement ? null : _enregistrer,
-              icon: const Icon(Icons.save),
+        onPressed: enregistrement ? null : _enregistrer,
+        icon: const Icon(Icons.save),
         label: Text(enregistrement ? 'Enregistrement...' : 'Enregistrer les notes'),
       ),
       body: loading
@@ -285,7 +315,7 @@ class _NotesScreenState extends State<NotesScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          competenceId == null
+                          competenceLibelle.isEmpty
                               ? 'Compétence : non définie pour ce niveau, ce trimestre et cette matière'
                               : 'Compétence : $competenceLibelle',
                           style: const TextStyle(fontWeight: FontWeight.w600),
@@ -296,41 +326,51 @@ class _NotesScreenState extends State<NotesScreen> {
                   Expanded(
                     child: eleves.isEmpty
                         ? const Center(child: Text('Aucun élève inscrit dans cette classe pour cette année'))
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
-                            children: [
-                              for (var i = 0; i < eleves.length; i++)
-                                Card(
-                                  elevation: 0,
-                                  color: Colors.white,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    child: Row(children: [
-                                      SizedBox(width: 34, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                                      Expanded(child: Text('${eleves[i]['nom']} ${eleves[i]['prenom'] ?? ''}'.trim())),
-                                      SizedBox(
-                                        width: 92,
-                                        child: TextField(
-                                          controller: champs[eleves[i]['id']],
-                                          textAlign: TextAlign.center,
-                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,AaJj]')),
-                                            LengthLimitingTextInputFormatter(5),
-                                          ],
-                                          decoration: const InputDecoration(
-                                            hintText: '/20, A, J',
-                                            isDense: true,
-                                            border: OutlineInputBorder(),
-                                          ),
-                                        ),
-                                      ),
-                                    ]),
+                        : FocusTraversalGroup(
+                            policy: OrderedTraversalPolicy(),
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
                                   ),
+                                  child: Column(children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF1565C0),
+                                        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+                                      ),
+                                      child: const Row(children: [
+                                        SizedBox(width: 36, child: Text('N°', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        Expanded(child: Text('Élève', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        SizedBox(width: 86, child: Text('Éval. 1', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        SizedBox(width: 8),
+                                        SizedBox(width: 86, child: Text('Éval. 2', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                      ]),
+                                    ),
+                                    for (var i = 0; i < eleves.length; i++)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                                          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                                        ),
+                                        child: Row(children: [
+                                          SizedBox(width: 36, child: Text('${i + 1}')),
+                                          Expanded(child: Text('${eleves[i]['nom']} ${eleves[i]['prenom'] ?? ''}'.trim())),
+                                          SizedBox(width: 86, child: _champNote(eleves[i], 1, i)),
+                                          const SizedBox(width: 8),
+                                          SizedBox(width: 86, child: _champNote(eleves[i], 2, i)),
+                                        ]),
+                                      ),
+                                  ]),
                                 ),
-                            ],
+                              ],
+                            ),
                           ),
                   ),
                 ]),
