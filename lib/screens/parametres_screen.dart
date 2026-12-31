@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'utilisateurs_screen.dart';
 import 'matieres_grille_screen.dart';
 import 'enseignants_screen.dart';
+import 'options_classe_screen.dart';
 
 class ParametresScreen extends StatelessWidget {
   final bool superviseur;
@@ -18,6 +19,8 @@ class ParametresScreen extends StatelessWidget {
           () => ouvrir(UtilisateursScreen(superviseur: superviseur))),
       (Icons.menu_book, 'Matières', 'Matières et coefficients de chaque niveau',
           () => ouvrir(MatieresGrilleScreen(superviseur: superviseur, etablissementNom: etablissementNom))),
+      (Icons.translate, 'Options par classe', 'Langue choisie par chaque classe',
+          () => ouvrir(OptionsClasseScreen(superviseur: superviseur, etablissementNom: etablissementNom, anneeScolaire: anneeScolaire))),
       (Icons.star, 'Professeur principal', 'Un par classe, parmi les enseignants de la classe', null),
       (Icons.person, 'Professeurs', 'Liste des enseignants',
           () => ouvrir(EnseignantsScreen(superviseur: superviseur, etablissementNom: etablissementNom))),
