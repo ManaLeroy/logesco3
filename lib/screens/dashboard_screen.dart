@@ -22,11 +22,11 @@ class DashboardScreen extends StatelessWidget {
       (Icons.groups, 'Élèves'),
       (Icons.menu_book, 'Matières'),
       (Icons.edit_note, 'Saisie des notes'),
-      (Icons.description, 'Bulletins'),
+      (Icons.description, 'Synthèses'),
       (Icons.person, 'Enseignants'),
       (Icons.gavel, 'Discipline'),
       (Icons.schedule, 'Emploi du temps'),
-      (Icons.manage_accounts, 'Utilisateurs'),
+      (Icons.manage_accounts, 'Paramètre'), (Icons.bar_chart, 'Statistiques'),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -86,7 +86,7 @@ class DashboardScreen extends StatelessWidget {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => MatieresScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
                               } else if (label == 'Enseignants') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => EnseignantsScreen(superviseur: modeLabel == 'Superviseur', etablissementNom: etablissement)));
-                              } else if (label == 'Utilisateurs') {
+                              } else if (label == 'Paramètre') {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => UtilisateursScreen(superviseur: modeLabel == 'Superviseur')));
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
