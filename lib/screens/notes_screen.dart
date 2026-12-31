@@ -126,10 +126,12 @@ class _NotesScreenState extends State<NotesScreen> {
     }
 
     final anciennes = <String, String>{};
-    if (competenceId != null && eleves.isNotEmpty) {
+    if (matiereId != null && eleves.isNotEmpty) {
       final notes = await client.from('notes')
           .select('eleve_id, valeur, code')
-          .eq('competence_id', competenceId!)
+          .eq('classe_id', classeId!)
+          .eq('matiere_id', matiereId!)
+          .eq('trimestre', trimestre)
           .eq('annee_id', anneeId!);
       for (final n in notes) {
         anciennes[n['eleve_id']] = n['code'] ??
@@ -152,7 +154,7 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _enregistrer() async {
-    if (competenceId == null || anneeId == null) return;
+    if (classeId == null || matiereId == null || anneeId == null) return;
     final lignes = <Map<String, dynamic>>[];
     final aSupprimer = <String>[];
     for (final e in eleves) {
@@ -163,7 +165,9 @@ class _NotesScreenState extends State<NotesScreen> {
       } else if (texte == 'A' || texte == 'J') {
         lignes.add({
           'eleve_id': e['id'],
-          'competence_id': competenceId,
+          'classe_id': classeId,
+          'matiere_id': matiereId,
+          'trimestre': trimestre,
           'annee_id': anneeId,
           'valeur': null,
           'code': texte,
@@ -179,7 +183,9 @@ class _NotesScreenState extends State<NotesScreen> {
         }
         lignes.add({
           'eleve_id': e['id'],
-          'competence_id': competenceId,
+          'classe_id': classeId,
+          'matiere_id': matiereId,
+          'trimestre': trimestre,
           'annee_id': anneeId,
           'valeur': double.parse(valeur.toStringAsFixed(2)),
           'code': null,
@@ -192,12 +198,14 @@ class _NotesScreenState extends State<NotesScreen> {
       if (lignes.isNotEmpty) {
         await client.from('notes').upsert(
           lignes,
-          onConflict: 'eleve_id,competence_id,annee_id',
+          onConflict: 'eleve_id,classe_id,matiere_id,trimestre,annee_id',
         );
       }
       if (aSupprimer.isNotEmpty) {
         await client.from('notes').delete()
-            .eq('competence_id', competenceId!)
+            .eq('classe_id', classeId!)
+            .eq('matiere_id', matiereId!)
+            .eq('trimestre', trimestre)
             .eq('annee_id', anneeId!)
             .inFilter('eleve_id', aSupprimer);
       }
@@ -229,13 +237,11 @@ class _NotesScreenState extends State<NotesScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(title: const Text('Saisie des notes')),
-      floatingActionButton: competenceId == null
-          ? null
-          : FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton.extended(
               onPressed: enregistrement ? null : _enregistrer,
               icon: const Icon(Icons.save),
-              label: Text(enregistrement ? 'Enregistrement...' : 'Enregistrer les notes'),
-            ),
+        label: Text(enregistrement ? 'Enregistrement...' : 'Enregistrer les notes'),
+      ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -275,12 +281,12 @@ class _NotesScreenState extends State<NotesScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: competenceId == null ? const Color(0xFFFFF3E0) : const Color(0xFFE3F2FD),
+                          color: const Color(0xFFE3F2FD),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           competenceId == null
-                              ? "Aucune compétence définie pour ce niveau, ce trimestre et cette matière. Crée-la d'abord dans Compétences."
+                              ? 'Compétence : non définie pour ce niveau, ce trimestre et cette matière'
                               : 'Compétence : $competenceLibelle',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
@@ -308,7 +314,6 @@ class _NotesScreenState extends State<NotesScreen> {
                                         width: 92,
                                         child: TextField(
                                           controller: champs[eleves[i]['id']],
-                                          enabled: competenceId != null,
                                           textAlign: TextAlign.center,
                                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                           inputFormatters: [
