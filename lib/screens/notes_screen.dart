@@ -242,7 +242,7 @@ class _NotesScreenState extends State<NotesScreen> {
         ],
         decoration: const InputDecoration(
           isDense: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          contentPadding: EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           border: OutlineInputBorder(),
         ),
       ),
@@ -263,7 +263,7 @@ class _NotesScreenState extends State<NotesScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(maxWidth: 540),
                 child: Column(children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -311,32 +311,32 @@ class _NotesScreenState extends State<NotesScreen> {
                                   ),
                                   child: Column(children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                                       decoration: const BoxDecoration(
                                         color: Color(0xFF1565C0),
                                         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
                                       ),
                                       child: const Row(children: [
-                                        SizedBox(width: 36, child: Text('N°', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        SizedBox(width: 28, child: Text('N°', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                                         Expanded(child: Text('Élève', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                                        SizedBox(width: 86, child: Text('Éval. 1', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        SizedBox(width: 62, child: Text('Éval. 1', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                                         SizedBox(width: 8),
-                                        SizedBox(width: 86, child: Text('Éval. 2', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                                        SizedBox(width: 62, child: Text('Éval. 2', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                                       ]),
                                     ),
                                     for (var i = 0; i < eleves.length; i++)
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
                                           border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                                         ),
                                         child: Row(children: [
-                                          SizedBox(width: 36, child: Text('${i + 1}')),
+                                          SizedBox(width: 28, child: Text('${i + 1}')),
                                           Expanded(child: Text('${eleves[i]['nom']} ${eleves[i]['prenom'] ?? ''}'.trim())),
-                                          SizedBox(width: 86, child: _champNote(eleves[i], 1, i)),
+                                          SizedBox(width: 62, child: _champNote(eleves[i], 1, i)),
                                           const SizedBox(width: 8),
-                                          SizedBox(width: 86, child: _champNote(eleves[i], 2, i)),
+                                          SizedBox(width: 62, child: _champNote(eleves[i], 2, i)),
                                         ]),
                                       ),
                                   ]),
