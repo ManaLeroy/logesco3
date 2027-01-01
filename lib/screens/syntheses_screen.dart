@@ -262,6 +262,7 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
       // eleve -> matiere -> [note1, note2]
       final parEleve = <String, Map<String, List<double?>>>{};
       final textesEleve = <String, Map<String, List<String?>>>{};
+      final textesEleve = <String, Map<String, List<String?>>>{};
       for (final n in notes) {
         double? valeur;
         if (n['code'] == 'A') {
