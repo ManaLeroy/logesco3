@@ -479,74 +479,47 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
                             (v) { setState(() => trimestre = v ?? 1); _recharger(); })),
                       ]),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Row(
                         children: [
-                          for (final (icone, label) in [
+                          for (final e in [
                             (Icons.groups, 'Conseil'),
                             (Icons.description, 'Bulletins'),
-                            (Icons.fact_check, 'Procès verbal'),
+                            (Icons.fact_check, 'Proc\u00e8s verbal'),
                             (Icons.star, 'Fiche Prof P.'),
                             (Icons.bar_chart, 'Statistiques'),
-                          ])
-                            ElevatedButton.icon(
-                              onPressed: () => label == 'Statistiques'
-                                  ? _statistiques()
-                                  : label == 'Bulletins' ? _bulletins() : _bientot(label),
-                              icon: Icon(icone, size: 18),
-                              label: Text(label),
+                          ].asMap().entries) ...[
+                            if (e.key > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: SizedBox(
+                                height: 64,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                                  ),
+                                  onPressed: () => e.value.$2 == 'Statistiques'
+                                      ? _statistiques()
+                                      : e.value.$2 == 'Bulletins'
+                                          ? _bulletins()
+                                          : _bientot(e.value.$2),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(e.value.$1, size: 22),
+                                      const SizedBox(height: 4),
+                                      Text(e.value.$2,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontSize: 11)),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
+                          ],
                         ],
                       ),
                     ]),
                   ),
-                  Expanded(
-                    child: resultats.isEmpty
-                        ? const Center(child: Text('Aucun élève inscrit dans cette classe pour cette année'))
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                                ),
-                                child: Column(children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF1565C0),
-                                      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-                                    ),
-                                    child: const Row(children: [
-                                      SizedBox(width: 44, child: Text('Rang', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                                      Expanded(child: Text('Élève', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                                      SizedBox(width: 80, child: Text('Moyenne', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                                    ]),
-                                  ),
-                                  for (var i = 0; i < resultats.length; i++)
-                                    InkWell(
-                                      onTap: () => _detail(resultats[i]),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: i.isEven ? Colors.white : const Color(0xFFF8FAFC),
-                                          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-                                        ),
-                                        child: Row(children: [
-                                          SizedBox(width: 44, child: Text(resultats[i]['rang']?.toString() ?? '-')),
-                                          Expanded(child: Text(resultats[i]['nom'])),
-                                          SizedBox(width: 80, child: Text(fmt(resultats[i]['moyenne']), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
-                                        ]),
-                                      ),
-                                    ),
-                                ]),
-                              ),
-                            ],
-                          ),
-                  ),
+                  const Spacer(),
                 ]),
               ),
             ),
