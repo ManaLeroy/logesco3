@@ -40,7 +40,7 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
     pw.MemoryImage? logo) {
   String txt(dynamic v) => (v ?? '').toString();
   pw.Widget ligne(String t,
-      {bool gras = false, bool italique = false, double taille = 10,
+      {bool gras = false, bool italique = false, double taille = 9,
       pw.TextAlign align = pw.TextAlign.left}) {
     if (t.isEmpty) return pw.SizedBox();
     return pw.Text(t,
@@ -59,25 +59,25 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-            ligne(txt(etab['nom']), gras: true, taille: 12),
+            ligne(txt(etab['nom']), gras: true, taille: 11),
             ligne('Tel : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}'),
             ligne('E-mail : ${txt(etab['email'])}'),
             ligne('Annee Scolaire : $anneeScolaire', gras: true),
           ]),
         ),
         pw.SizedBox(
-          width: 130,
+          width: 90,
           child: pw.Column(children: [
-            if (logo != null) pw.Image(logo, width: 64, height: 64),
+            if (logo != null) pw.Image(logo, width: 54, height: 54),
             pw.SizedBox(height: 4),
             ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']),
-                gras: true, taille: 9, align: pw.TextAlign.center),
+                gras: true, taille: 8, align: pw.TextAlign.center),
           ]),
         ),
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
-            ligne(txt(etab['pays']), gras: true, taille: 11,
+            ligne(txt(etab['pays']), gras: true, taille: 10,
                 align: pw.TextAlign.center),
             ligne(txt(etab['devise']), italique: true,
                 align: pw.TextAlign.center),
@@ -94,9 +94,9 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
         ),
       ],
     ),
-    pw.SizedBox(height: 8),
+    pw.SizedBox(height: 6),
     pw.Divider(thickness: 1.2),
-    pw.SizedBox(height: 10),
+    pw.SizedBox(height: 8),
   ]);
 }
 
@@ -104,7 +104,7 @@ pw.Widget _cellule(String t, {bool gras = false,
     pw.TextAlign align = pw.TextAlign.center}) =>
   pw.Padding(padding: const pw.EdgeInsets.all(2),
     child: pw.Text(t, textAlign: align,
-      style: pw.TextStyle(fontSize: 8,
+      style: pw.TextStyle(fontSize: 7.5,
           fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal)));
 
 pw.Widget _notesEmpilees(LigneBulletin l) => pw.Column(children: [
@@ -118,9 +118,9 @@ pw.Widget _matiereProf(LigneBulletin l) => pw.Padding(
     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
       pw.Text(l.matiere,
-          style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+          style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
       pw.Text(l.professeur,
-          style: pw.TextStyle(fontSize: 7, fontStyle: pw.FontStyle.italic)),
+          style: pw.TextStyle(fontSize: 6.5, fontStyle: pw.FontStyle.italic)),
     ]));
 
 pw.Widget _tableau(List<GroupeBulletin> groupes) {
@@ -131,11 +131,11 @@ pw.Widget _tableau(List<GroupeBulletin> groupes) {
   rows.add(pw.TableRow(
     decoration: const pw.BoxDecoration(color: PdfColors.blue900),
     children: [
-      'Matieres/Prof.', 'Notes', 'Notes', 'Coeff', 'Note x Coeff',
+      'Matieres/Prof.', 'Notes', 'Note', 'Coeff', 'Note x Coeff',
       'Cote', 'Appreciation', 'Min - Max'
     ].map((t) => pw.Padding(padding: const pw.EdgeInsets.all(3),
         child: pw.Text(t, textAlign: pw.TextAlign.center,
-            style: pw.TextStyle(color: PdfColors.white, fontSize: 8,
+            style: pw.TextStyle(color: PdfColors.white, fontSize: 7.5,
                 fontWeight: pw.FontWeight.bold)))).toList(),
   ));
   for (final g in groupes) {
@@ -184,10 +184,10 @@ pw.Widget _tableau(List<GroupeBulletin> groupes) {
     border: pw.TableBorder.all(width: 0.5),
     defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
     columnWidths: const {
-      0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(1),
-      2: pw.FlexColumnWidth(1), 3: pw.FlexColumnWidth(0.8),
-      4: pw.FlexColumnWidth(1.2), 5: pw.FlexColumnWidth(0.7),
-      6: pw.FlexColumnWidth(1.2), 7: pw.FlexColumnWidth(1.6),
+      0: pw.FlexColumnWidth(2.6), 1: pw.FlexColumnWidth(0.85),
+      2: pw.FlexColumnWidth(0.85), 3: pw.FlexColumnWidth(0.7),
+      4: pw.FlexColumnWidth(1.05), 5: pw.FlexColumnWidth(0.6),
+      6: pw.FlexColumnWidth(1.05), 7: pw.FlexColumnWidth(1.35),
     },
     children: rows,
   );
@@ -206,20 +206,20 @@ Future<Uint8List> buildBulletinsPdf({
   final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
   for (final eleve in eleves) {
     doc.addPage(pw.Page(
-      pageFormat: PdfPageFormat.a4.landscape,
-      margin: const pw.EdgeInsets.all(24),
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(18),
       build: (_) => pw.Column(children: [
         _entete(etab, anneeScolaire, logo),
         pw.Text('BULLETIN DE NOTES - $trimestre',
-            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
           pw.Text('Nom : ${eleve.nom}',
-              style: const pw.TextStyle(fontSize: 9)),
-          pw.Text('Classe : $classe', style: const pw.TextStyle(fontSize: 9)),
+              style: const pw.TextStyle(fontSize: 8.5)),
+          pw.Text('Classe : $classe', style: const pw.TextStyle(fontSize: 8.5)),
           pw.Text('Effectif : $effectif',
-              style: const pw.TextStyle(fontSize: 9)),
+              style: const pw.TextStyle(fontSize: 8.5)),
         ]),
         pw.SizedBox(height: 6),
         _tableau(eleve.groupes),
