@@ -332,8 +332,8 @@ Future<Uint8List> buildBulletinsPdf({
     final rang = triees.indexOf(moyenneEleve(eleve)) + 1;
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(18),
-      build: (_) => pw.Column(children: [
+      margin: const pw.EdgeInsets.all(12),
+      build: (_) => pw.FittedBox(fit: pw.BoxFit.contain, alignment: pw.Alignment.topCenter, child: pw.SizedBox(width: 571, child: pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
         _entete(etab, anneeScolaire, logo),
         pw.Text('BULLETIN DE NOTES - $trimestre',
             style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
@@ -350,7 +350,7 @@ Future<Uint8List> buildBulletinsPdf({
         _tableau(eleve.groupes),
         pw.SizedBox(height: 8),
         _piedBulletin(etab: etab, eleve: eleve, rang: rang, moyGenClasse: moyGenClasse, minMoy: minMoy, maxMoy: maxMoy, nombreMoy: nombreMoy, tauxReussite: tauxReussite),
-      ]),
+      ]))),
     ));
   }
   return doc.save();
