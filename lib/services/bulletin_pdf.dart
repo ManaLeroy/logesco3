@@ -6,8 +6,9 @@ class LigneBulletin {
   final String matiere, professeur;
   final double? note1, note2;
   final double coeff, minNote, maxNote;
+  final String? texte1, texte2; // 'A' ou 'J' affiche a la place de la note
   const LigneBulletin(this.matiere, this.professeur, this.note1, this.note2,
-      this.coeff, this.minNote, this.maxNote);
+      this.coeff, this.minNote, this.maxNote, {this.texte1, this.texte2});
   double get note => ((note1 ?? 0) + (note2 ?? 0)) / 2;
   double get noteCoeff => note * coeff;
 }
@@ -107,9 +108,9 @@ pw.Widget _cellule(String t, {bool gras = false,
           fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal)));
 
 pw.Widget _notesEmpilees(LigneBulletin l) => pw.Column(children: [
-      _cellule(l.note1 == null ? '-' : fmtB(l.note1!)),
+      _cellule(l.texte1 ?? (l.note1 == null ? '-' : fmtB(l.note1!))),
       pw.Divider(height: 0.5, thickness: 0.5),
-      _cellule(l.note2 == null ? '-' : fmtB(l.note2!)),
+      _cellule(l.texte2 ?? (l.note2 == null ? '-' : fmtB(l.note2!))),
     ]);
 
 pw.Widget _matiereProf(LigneBulletin l) => pw.Padding(
