@@ -261,6 +261,7 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
       }
       // eleve -> matiere -> [note1, note2]
       final parEleve = <String, Map<String, List<double?>>>{};
+      final textesEleve = <String, Map<String, List<String?>>>{};
       for (final n in notes) {
         double? valeur;
         if (n['code'] == 'A') {
@@ -275,7 +276,14 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
           final paire = parMatiere.putIfAbsent(
               n['matiere_id'], () => [null, null]);
           final idx = (n['evaluation'] as num).toInt() - 1;
-          if (idx >= 0 && idx < 2) paire[idx] = valeur;
+          if (idx >= 0 && idx < 2) {
+            paire[idx] = valeur;
+            if (n['code'] == 'A' || n['code'] == 'J') {
+              textesEleve.putIfAbsent(n['eleve_id'], () => {})
+                  .putIfAbsent(n['matiere_id'], () => [null, null])[idx] =
+                  n['code'];
+            }
+          }
         }
       }
       // Min - Max : intervalle des moyennes de la classe par matiere
@@ -317,6 +325,8 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
             m['coefficient'] as double,
             moyennes.reduce((a, b) => a < b ? a : b),
             moyennes.reduce((a, b) => a > b ? a : b),
+            texte1: textesEleve[e['id']]?[id]?[0],
+            texte2: textesEleve[e['id']]?[id]?[1],
           ));
         }
         elevesBulletin.add(EleveBulletin(
