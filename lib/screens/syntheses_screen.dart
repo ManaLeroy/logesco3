@@ -483,7 +483,7 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
                             ElevatedButton.icon(
                               onPressed: () => label == 'Statistiques'
                                   ? _statistiques()
-                                  : _bientot(label),
+                                  : label == 'Bulletins' ? _bulletins() : _bientot(label),
                               icon: Icon(icone, size: 18),
                               label: Text(label),
                             ),
