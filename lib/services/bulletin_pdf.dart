@@ -61,8 +61,8 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
               children: [
             ligne(txt(etab['nom']), gras: true, taille: 11),
             ligne('Tel : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}'),
-            ligne('E-mail : ${txt(etab['email'])}'),
-            ligne('Annee Scolaire : $anneeScolaire', gras: true),
+            ligne('e-mail ${txt(etab['email'])}'),
+            ligne('Annee Scolaire   $anneeScolaire', gras: true),
           ]),
         ),
         pw.SizedBox(
@@ -77,9 +77,9 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
-            ligne(txt(etab['pays']), gras: true, taille: 10,
+            ligne(txt(etab['pays']).isEmpty ? 'REPUBLIQUE DU CAMEROUN' : txt(etab['pays']), gras: true, taille: 10,
                 align: pw.TextAlign.center),
-            ligne(txt(etab['devise']), italique: true,
+            ligne(txt(etab['devise']).isEmpty ? 'Paix-Travail-Patrie' : txt(etab['devise']), italique: true,
                 align: pw.TextAlign.center),
             if (txt(etab['region']).isNotEmpty)
               ligne("Region de l'${etab['region']}",

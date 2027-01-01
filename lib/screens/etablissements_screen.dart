@@ -245,6 +245,10 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
   late final tel = TextEditingController(text: widget.item?['telephone'] ?? '');
   late final email = TextEditingController(text: widget.item?['email'] ?? '');
   late final chef = TextEditingController(text: widget.item?['chef_etablissement'] ?? '');
+  late final bp = TextEditingController(text: widget.item?['bp'] ?? '');
+  late final region = TextEditingController(text: widget.item?['region'] ?? '');
+  late final departement = TextEditingController(text: widget.item?['departement'] ?? '');
+  late final arrondissement = TextEditingController(text: widget.item?['arrondissement'] ?? '');
   String? type;
   String? cycle;
   DateTime? dateCreation;
@@ -291,6 +295,10 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
         'email': email.text.trim(),
         'chef_etablissement': chef.text.trim(),
         'logo_url': logoUrl,
+        'bp': bp.text.trim(),
+        'region': region.text.trim(),
+        'departement': departement.text.trim(),
+        'arrondissement': arrondissement.text.trim(),
       };
       if (widget.item == null) {
         await client.from('etablissements').insert(data);
@@ -428,6 +436,10 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
                 _champ(quartier, 'Quartier / Adresse', Icons.place_outlined),
                 _champ(tel, 'Téléphone', Icons.phone_outlined),
                 _champ(email, 'Email', Icons.email_outlined),
+                _champ(bp, 'BP (boîte postale)', Icons.markunread_mailbox_outlined),
+                _champ(region, 'Région (ex : Extrême-Nord)', Icons.map_outlined),
+                _champ(departement, 'Département (ex : Mayo-Danay)', Icons.map_outlined),
+                _champ(arrondissement, 'Arrondissement (ex : Gobo)', Icons.place_outlined),
               ]),
               _section('Direction', [
                 _champ(chef, "Nom du chef d'établissement", Icons.person_outline),

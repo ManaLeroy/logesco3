@@ -369,8 +369,8 @@ class _ElevesScreenState extends State<ElevesScreen> {
                 ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.left),
                 ligne('Tél : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}',
                     align: pw.TextAlign.left),
-                ligne('E-mail : ${txt(etab['email'])}', align: pw.TextAlign.left),
-                ligne('Année Scolaire : ${widget.anneeScolaire}',
+                ligne('e-mail ${txt(etab['email'])}', align: pw.TextAlign.left),
+                ligne('Année Scolaire   ${widget.anneeScolaire}',
                     gras: true, align: pw.TextAlign.left),
               ]),
             ),
@@ -385,8 +385,8 @@ class _ElevesScreenState extends State<ElevesScreen> {
             ),
             pw.Expanded(
               child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-                ligne(txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.center),
-                ligne(txt(etab['devise']), italique: true, align: pw.TextAlign.center),
+                ligne(txt(etab['pays']).isEmpty ? 'REPUBLIQUE DU CAMEROUN' : txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.center),
+                ligne(txt(etab['devise']).isEmpty ? 'Paix-Travail-Patrie' : txt(etab['devise']), italique: true, align: pw.TextAlign.center),
                 if (txt(etab['region']).isNotEmpty)
                   ligne("Région de l'${etab['region']}", align: pw.TextAlign.center),
                 if (txt(etab['departement']).isNotEmpty)
