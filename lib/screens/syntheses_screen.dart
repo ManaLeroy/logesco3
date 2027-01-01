@@ -1,5 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'package:printing/printing.dart';
+import '../services/bulletin_pdf.dart';
 
 class SynthesesScreen extends StatefulWidget {
   final bool superviseur;
@@ -164,6 +168,183 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
   Future<void> _recharger() async {
     setState(() => loading = true);
     await _calculer();
+    if (mounted) setState(() => loading = false);
+  }
+
+
+  String _groupeDe(String nom) {
+    final n = nom.toLowerCase();
+    bool contient(List<String> mots) => mots.any(n.contains);
+    if (contient(['fran', 'angl', 'allemand', 'espagnol', 'arabe', 'langue',
+        'litterature', 'littérature', 'correction', 'expression', 'texte'])) {
+      return 'Langues et litterature';
+    }
+    if (contient(['hist', 'geo', 'géo', 'ecm', 'philo', 'civique'])) {
+      return 'Sciences humaines';
+    }
+    if (contient(['math', 'info', 'pct', 'physique', 'chimie', 'svt',
+        'biologie', 'science'])) {
+      return 'Sciences';
+    }
+    return 'Autres matieres';
+  }
+
+  Future<void> _bulletins() async {
+    if (classeId == null || anneeId == null || etablissementId == null) return;
+    setState(() => loading = true);
+    try {
+      final client = Supabase.instance.client;
+      final classe = classes.firstWhere((c) => c['id'] == classeId);
+      final etab = await client.from('etablissements').select()
+          .eq('id', etablissementId!).single();
+      List<int>? logoBytes;
+      if (etab['logo_url'] != null) {
+        try {
+          final r = await http.get(Uri.parse(etab['logo_url']));
+          if (r.statusCode == 200) logoBytes = r.bodyBytes;
+        } catch (_) {}
+      }
+      final inscriptions = await client.from('inscriptions')
+          .select('eleve_id, eleves(id, nom, prenom)')
+          .eq('classe_id', classeId!).eq('annee_id', anneeId!);
+      final eleves = [
+        for (final i in inscriptions)
+          if (i['eleves'] != null) Map<String, dynamic>.from(i['eleves']),
+      ]..sort((a, b) => '${a['nom']} ${a['prenom']}'
+          .compareTo('${b['nom']} ${b['prenom']}'));
+      final grille = await client.from('classe_matieres')
+          .select('matiere_id, coefficient, matieres(id, nom, parent_id)')
+          .eq('etablissement_id', etablissementId!)
+          .eq('niveau', classe['niveau']);
+      final matieres = <String, Map<String, dynamic>>{};
+      for (final g in grille) {
+        final m = g['matieres'];
+        if (m != null) {
+          matieres[m['id']] = {
+            'nom': m['nom'],
+            'parent_id': m['parent_id'],
+            'coefficient': (g['coefficient'] as num).toDouble(),
+          };
+        }
+      }
+      final parentsAvecEnfants = {
+        for (final m in matieres.values)
+          if (m['parent_id'] != null) m['parent_id'],
+      };
+      final profs = <String, String>{};
+      final affectations = await client.from('prof_matiere')
+          .select('matiere_id, enseignants(nom, prenom)')
+          .eq('classe_id', classeId!).eq('annee_id', anneeId!);
+      for (final a in affectations) {
+        final ens = a['enseignants'];
+        if (ens != null) {
+          profs[a['matiere_id']] =
+              '${ens['nom']} ${ens['prenom'] ?? ''}'.trim();
+        }
+      }
+      final notes = await client.from('notes')
+          .select('eleve_id, matiere_id, evaluation, valeur, code')
+          .eq('classe_id', classeId!)
+          .eq('trimestre', trimestre)
+          .eq('annee_id', anneeId!);
+      final sommes = <String, List<double>>{};
+      for (final n in notes) {
+        if (n['valeur'] != null) {
+          sommes.putIfAbsent('${n['matiere_id']}_${n['evaluation']}', () => [])
+              .add((n['valeur'] as num).toDouble());
+        }
+      }
+      double? moyenneClasse(String matiereId, int evaluation) {
+        final v = sommes['${matiereId}_$evaluation'];
+        if (v == null || v.isEmpty) return null;
+        return v.reduce((a, b) => a + b) / v.length;
+      }
+      // eleve -> matiere -> [note1, note2]
+      final parEleve = <String, Map<String, List<double?>>>{};
+      for (final n in notes) {
+        double? valeur;
+        if (n['code'] == 'A') {
+          valeur = 0;
+        } else if (n['code'] == 'J') {
+          valeur = moyenneClasse(n['matiere_id'], n['evaluation']);
+        } else if (n['valeur'] != null) {
+          valeur = (n['valeur'] as num).toDouble();
+        }
+        if (valeur != null) {
+          final parMatiere = parEleve.putIfAbsent(n['eleve_id'], () => {});
+          final paire = parMatiere.putIfAbsent(
+              n['matiere_id'], () => [null, null]);
+          final idx = (n['evaluation'] as num).toInt() - 1;
+          if (idx >= 0 && idx < 2) paire[idx] = valeur;
+        }
+      }
+      // Min - Max : intervalle des moyennes de la classe par matiere
+      final moyennesParMatiere = <String, List<double>>{};
+      parEleve.forEach((_, parMatiere) {
+        parMatiere.forEach((matiereId, paire) {
+          final presentes = paire.whereType<double>().toList();
+          if (presentes.isNotEmpty) {
+            moyennesParMatiere.putIfAbsent(matiereId, () => [])
+                .add(presentes.reduce((a, b) => a + b) / presentes.length);
+          }
+        });
+      });
+      const ordreGroupes = [
+        'Langues et litterature', 'Sciences humaines',
+        'Sciences', 'Autres matieres',
+      ];
+      final elevesBulletin = <EleveBulletin>[];
+      for (final e in eleves) {
+        final notesEleve = parEleve[e['id']] ?? {};
+        final parGroupe = <String, List<LigneBulletin>>{};
+        final ids = matieres.keys
+            .where((id) => !parentsAvecEnfants.contains(id) &&
+                notesEleve.containsKey(id))
+            .toList()
+          ..sort((a, b) => '${matieres[a]!['nom']}'
+              .compareTo('${matieres[b]!['nom']}'));
+        for (final id in ids) {
+          final m = matieres[id]!;
+          final parent = m['parent_id'] == null
+              ? null : matieres[m['parent_id']];
+          final groupe = _groupeDe('${parent?['nom'] ?? m['nom']}');
+          final paire = notesEleve[id]!;
+          final moyennes = moyennesParMatiere[id] ?? [0.0];
+          parGroupe.putIfAbsent(groupe, () => []).add(LigneBulletin(
+            '${m['nom']}',
+            profs[id] ?? profs[m['parent_id']] ?? '',
+            paire[0], paire[1],
+            m['coefficient'] as double,
+            moyennes.reduce((a, b) => a < b ? a : b),
+            moyennes.reduce((a, b) => a > b ? a : b),
+          ));
+        }
+        elevesBulletin.add(EleveBulletin(
+          '${e['nom']} ${e['prenom'] ?? ''}'.trim(),
+          [
+            for (final g in ordreGroupes)
+              if (parGroupe[g] != null) GroupeBulletin(g, parGroupe[g]!),
+          ],
+        ));
+      }
+      await Printing.layoutPdf(
+        onLayout: (_) => buildBulletinsPdf(
+          etab: Map<String, dynamic>.from(etab),
+          anneeScolaire: widget.anneeScolaire,
+          logoBytes: logoBytes == null ? null : Uint8List.fromList(logoBytes),
+          classe: '${classe['nom']}',
+          effectif: eleves.length,
+          trimestre: 'Trimestre $trimestre',
+          eleves: elevesBulletin,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erreur bulletins : $e'),
+                backgroundColor: Colors.red));
+      }
+    }
     if (mounted) setState(() => loading = false);
   }
 
