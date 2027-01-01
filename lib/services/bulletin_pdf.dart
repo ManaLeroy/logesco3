@@ -75,7 +75,7 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
           ]),
         ),
         pw.Expanded(
-          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center,
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
             ligne(txt(etab['pays']), gras: true, taille: 11,
                 align: pw.TextAlign.center),
