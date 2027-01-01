@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import '../services/bulletin_pdf.dart';
+import '../services/proces_verbal_pdf.dart';
 
 class SynthesesScreen extends StatefulWidget {
   final bool superviseur;
@@ -358,6 +359,54 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
     if (mounted) setState(() => loading = false);
   }
 
+  Future<void> _procesVerbal() async {
+    if (classeId == null || anneeId == null || etablissementId == null) return;
+    setState(() => loading = true);
+    try {
+      final client = Supabase.instance.client;
+      final classe = classes.firstWhere((c) => c['id'] == classeId);
+      final etab = await client.from('etablissements').select()
+          .eq('id', etablissementId!).single();
+      List<int>? logoBytes;
+      if (etab['logo_url'] != null) {
+        try {
+          final r = await http.get(Uri.parse(etab['logo_url']));
+          if (r.statusCode == 200) logoBytes = r.bodyBytes;
+        } catch (_) {}
+      }
+      final inscriptions = await client.from('inscriptions')
+          .select('eleves(sexe)')
+          .eq('classe_id', classeId!).eq('annee_id', anneeId!);
+      var filles = 0;
+      for (final i in inscriptions) {
+        final s = '${i['eleves']?['sexe'] ?? ''}';
+        if (s.startsWith('F')) filles++;
+      }
+      await Printing.layoutPdf(
+        onLayout: (_) => buildProcesVerbalPdf(
+          etab: Map<String, dynamic>.from(etab),
+          anneeScolaire: widget.anneeScolaire,
+          logoBytes: logoBytes == null ? null : Uint8List.fromList(logoBytes),
+          classe: '${classe['nom']}',
+          effectif: resultats.length,
+          garcons: resultats.length - filles,
+          filles: filles,
+          trimestre: 'Trimestre $trimestre',
+          eleves: resultats,
+        ),
+        name: 'proces_verbal_${classe['nom']}.pdf',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur proc\u00e8s verbal : $e'),
+              backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
   void _bientot(String nom) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$nom : bientôt disponible')),
@@ -500,6 +549,8 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
                                       ? _statistiques()
                                       : e.value.$2 == 'Bulletins'
                                           ? _bulletins()
+                                          : e.value.$2 == 'Proc\u00e8s verbal'
+                                              ? _procesVerbal()
                                           : _bientot(e.value.$2),
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
