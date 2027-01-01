@@ -75,7 +75,7 @@ pw.Widget _entete(Map<String, dynamic> etab, String anneeScolaire,
           ]),
         ),
         pw.Expanded(
-          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start,
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
             ligne(txt(etab['pays']), gras: true, taille: 11,
                 align: pw.TextAlign.center),
@@ -182,6 +182,7 @@ pw.Widget _tableau(List<GroupeBulletin> groupes) {
   ));
   return pw.Table(
     border: pw.TableBorder.all(width: 0.5),
+    defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
     columnWidths: const {
       0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(1),
       2: pw.FlexColumnWidth(1), 3: pw.FlexColumnWidth(0.8),
