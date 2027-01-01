@@ -239,11 +239,6 @@ pw.Widget _piedBulletin({
     },
     children: [
       pw.TableRow(children: [
-        pw.TableCell(child: titre('DISCIPLINE'), columnSpan: 4),
-        pw.TableCell(child: titre("TRAVAIL DE L'\u00c9L\u00c8VE"), columnSpan: 4),
-        pw.TableCell(child: titre('PROFIL DE LA CLASSE'), columnSpan: 2),
-      ]),
-      pw.TableRow(children: [
         c('Abs NJust'), c('0', gras: true, align: pw.TextAlign.center),
         c('Avt Cond'), c(''),
         c('Total Notes'), c(fmtB(totalNC), gras: true, align: pw.TextAlign.center),
@@ -299,7 +294,22 @@ pw.Widget _piedBulletin({
     ],
   );
 
-  return pw.Column(children: [haut, bas]);
+  final titres = pw.Table(
+    border: pw.TableBorder.all(width: 0.5),
+    columnWidths: const {
+      0: pw.FlexColumnWidth(3.2),
+      1: pw.FlexColumnWidth(3.8),
+      2: pw.FlexColumnWidth(2.35),
+    },
+    children: [
+      pw.TableRow(children: [
+        titre('DISCIPLINE'),
+        titre("TRAVAIL DE L'\u00c9L\u00c8VE"),
+        titre('PROFIL DE LA CLASSE'),
+      ]),
+    ],
+  );
+  return pw.Column(children: [titres, haut, bas]);
 }
 Future<Uint8List> buildBulletinsPdf({
   required Map<String, dynamic> etab,
