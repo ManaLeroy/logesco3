@@ -193,6 +193,114 @@ pw.Widget _tableau(List<GroupeBulletin> groupes) {
   );
 }
 
+pw.Widget _piedBulletin({
+  required Map<String, dynamic> etab,
+  required EleveBulletin eleve,
+  required int rang,
+  required double moyGenClasse,
+  required double minMoy,
+  required double maxMoy,
+  required int nombreMoy,
+  required double tauxReussite,
+}) {
+  final totalCoeff = eleve.groupes.fold(0.0, (s, g) => s + g.totalCoeff);
+  final totalNC = eleve.groupes.fold(0.0, (s, g) => s + g.totalNoteCoeff);
+  final moyenne = totalCoeff == 0 ? 0.0 : totalNC / totalCoeff;
+  String rangTxt() => rang == 1 ? '1er' : '${rang}e';
+  String dateTxt() =>
+      '${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}';
+
+  pw.Widget c(String t, {bool gras = false, pw.TextAlign align = pw.TextAlign.left}) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        child: pw.Text(t,
+            textAlign: align,
+            style: pw.TextStyle(
+                fontSize: 7.5,
+                fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal)),
+      );
+  pw.Widget titre(String t) => pw.Container(
+        color: PdfColors.grey200,
+        alignment: pw.Alignment.center,
+        padding: const pw.EdgeInsets.symmetric(vertical: 3),
+        child: pw.Text(t,
+            style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+      );
+
+  final haut = pw.Table(
+    border: pw.TableBorder.all(width: 0.5),
+    defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+    columnWidths: const {
+      0: pw.FlexColumnWidth(1.25), 1: pw.FlexColumnWidth(0.45),
+      2: pw.FlexColumnWidth(1.05), 3: pw.FlexColumnWidth(0.45),
+      4: pw.FlexColumnWidth(1.15), 5: pw.FlexColumnWidth(0.75),
+      6: pw.FlexColumnWidth(1.15), 7: pw.FlexColumnWidth(0.75),
+      8: pw.FlexColumnWidth(1.35), 9: pw.FlexColumnWidth(1.0),
+    },
+    children: [
+      pw.TableRow(children: [
+        pw.TableCell(child: titre('DISCIPLINE'), columnSpan: 4),
+        pw.TableCell(child: titre("TRAVAIL DE L'\u00c9L\u00c8VE"), columnSpan: 4),
+        pw.TableCell(child: titre('PROFIL DE LA CLASSE'), columnSpan: 2),
+      ]),
+      pw.TableRow(children: [
+        c('Abs NJust'), c('0', gras: true, align: pw.TextAlign.center),
+        c('Avt Cond'), c(''),
+        c('Total Notes'), c(fmtB(totalNC), gras: true, align: pw.TextAlign.center),
+        c('Appr\u00e9ciation'), c(appreciationB(moyenne), gras: true, align: pw.TextAlign.center),
+        c('Moy G\u00e9n Classe'), c(fmtB(moyGenClasse), gras: true, align: pw.TextAlign.center),
+      ]),
+      pw.TableRow(children: [
+        c('Abs Just'), c('0', gras: true, align: pw.TextAlign.center),
+        c('Bl\u00e2me cond'), c(''),
+        c('Total Coeff'), c(fmtB(totalCoeff), gras: true, align: pw.TextAlign.center),
+        c('Rang'), c(rangTxt(), gras: true, align: pw.TextAlign.center),
+        c('[Min-Max]'), c('[${fmtB(minMoy)};${fmtB(maxMoy)}]', gras: true, align: pw.TextAlign.center),
+      ]),
+      pw.TableRow(children: [
+        c('Retards'), c(''), c('Exclusion'), c(''),
+        c('Moyenne'), c(fmtB(moyenne), gras: true, align: pw.TextAlign.center),
+        c('Cote'), c(coteB(moyenne), gras: true, align: pw.TextAlign.center),
+        c('Nombre Moy.'), c('$nombreMoy', gras: true, align: pw.TextAlign.center),
+      ]),
+      pw.TableRow(children: [
+        c('Consignes'), c(''), c('Exclu. d\u00e9f.'), c(''),
+        c(''), c(''), c(''), c(''),
+        c('Taux r\u00e9ussite'), c('${fmtB(tauxReussite)} %', gras: true, align: pw.TextAlign.center),
+      ]),
+    ],
+  );
+
+  final bas = pw.Table(
+    border: pw.TableBorder.all(width: 0.5),
+    columnWidths: const {
+      0: pw.FlexColumnWidth(2.4),
+      1: pw.FlexColumnWidth(1.4),
+      2: pw.FlexColumnWidth(1.6),
+      3: pw.FlexColumnWidth(2.6),
+    },
+    children: [
+      pw.TableRow(children: [
+        pw.SizedBox(
+          height: 64,
+          child: c("Appr\u00e9ciation du travail de l'\u00e9l\u00e8ve"),
+        ),
+        pw.SizedBox(height: 64, child: c('Visa parent/Tuteur')),
+        pw.SizedBox(height: 64, child: c('Visa du prof. Principal')),
+        pw.SizedBox(
+          height: 64,
+          child: pw.Column(children: [
+            c('${(etab['ville'] ?? '').toString().toUpperCase()}, le ${dateTxt()}',
+                align: pw.TextAlign.center),
+            c("Le Chef d'\u00c9tablissement", gras: true, align: pw.TextAlign.center),
+          ]),
+        ),
+      ]),
+    ],
+  );
+
+  return pw.Column(children: [haut, bas]);
+}
 Future<Uint8List> buildBulletinsPdf({
   required Map<String, dynamic> etab,
   required String anneeScolaire,
@@ -204,7 +312,24 @@ Future<Uint8List> buildBulletinsPdf({
 }) async {
   final doc = pw.Document();
   final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
+  double moyenneEleve(EleveBulletin e) {
+    final tc = e.groupes.fold(0.0, (s, g) => s + g.totalCoeff);
+    final tn = e.groupes.fold(0.0, (s, g) => s + g.totalNoteCoeff);
+    return tc == 0 ? 0.0 : tn / tc;
+  }
+  final moyennesClasse = [for (final e in eleves) moyenneEleve(e)];
+  final triees = [...moyennesClasse]..sort((a, b) => b.compareTo(a));
+  final moyGenClasse = moyennesClasse.isEmpty
+      ? 0.0
+      : moyennesClasse.reduce((a, b) => a + b) / moyennesClasse.length;
+  final minMoy = triees.isEmpty ? 0.0 : triees.last;
+  final maxMoy = triees.isEmpty ? 0.0 : triees.first;
+  final nombreMoy = moyennesClasse.where((m) => m >= 10).length;
+  final tauxReussite = moyennesClasse.isEmpty
+      ? 0.0
+      : nombreMoy * 100 / moyennesClasse.length;
   for (final eleve in eleves) {
+    final rang = triees.indexOf(moyenneEleve(eleve)) + 1;
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(18),
@@ -223,6 +348,8 @@ Future<Uint8List> buildBulletinsPdf({
         ]),
         pw.SizedBox(height: 6),
         _tableau(eleve.groupes),
+        pw.SizedBox(height: 8),
+        _piedBulletin(etab: etab, eleve: eleve, rang: rang, moyGenClasse: moyGenClasse, minMoy: minMoy, maxMoy: maxMoy, nombreMoy: nombreMoy, tauxReussite: tauxReussite),
       ]),
     ));
   }
