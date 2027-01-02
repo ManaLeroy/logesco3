@@ -3,13 +3,15 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'bulletin_pdf.dart';
 
-String decisionB(double? n) {
+String decisionB(double? n, {bool annuel = false}) {
   if (n == null) return '';
-  if (n >= 16) return "Tableau d'honneur + F\u00e9licitations";
-  if (n >= 14) return "Tableau d'honneur";
-  if (n >= 12) return 'Encouragements';
-  if (n < 10) return 'Avertissement travail';
-  return '';
+  if (n >= 16) return "TH + Félicitations";
+  if (n >= 14) return "TH + Encouragements";
+  if (n >= 12) return "TH";
+  if (n >= 8) return '';
+  if (n >= 7) return 'Avt T';
+  if (n >= 6) return 'Blâme Travail';
+  return annuel ? 'Exclusion définitive' : 'Exclusion temporaire';
 }
 
 Future<Uint8List> buildProcesVerbalPdf({
@@ -162,7 +164,7 @@ Future<Uint8List> buildProcesVerbalPdf({
                 e['moyenne'] == null ? '-' : fmtB((e['moyenne'] as num).toDouble()),
                 e['moyenne'] == null ? '' : coteB((e['moyenne'] as num).toDouble()),
                 e['moyenne'] == null ? '' : appreciationB((e['moyenne'] as num).toDouble()),
-                decisionB(e['moyenne'] == null ? null : (e['moyenne'] as num).toDouble()),
+                decisionB(e['moyenne'] == null ? null : (e['moyenne'] as num).toDouble(), annuel: trimestre.toLowerCase().contains('annu')),
               ],
           ],
         ),

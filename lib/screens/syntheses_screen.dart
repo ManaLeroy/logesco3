@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import '../services/bulletin_pdf.dart';
 import '../services/proces_verbal_pdf.dart';
+import '../services/statistiques_pdf.dart';
 
 class SynthesesScreen extends StatefulWidget {
   final bool superviseur;
@@ -413,45 +414,169 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
     );
   }
 
-  void _statistiques() {
-    final moyennes = [
-      for (final r in resultats)
-        if (r['moyenne'] != null) r['moyenne'] as double,
-    ];
-    final moyenneClasse = moyennes.isEmpty
-        ? null
-        : moyennes.reduce((a, b) => a + b) / moyennes.length;
-    final plusForte = moyennes.isEmpty ? null : moyennes.reduce((a, b) => a > b ? a : b);
-    final plusFaible = moyennes.isEmpty ? null : moyennes.reduce((a, b) => a < b ? a : b);
-    final admis = moyennes.where((m) => m >= 10).length;
-    final taux = moyennes.isEmpty ? null : admis * 100 / moyennes.length;
-    Widget ligne(String label, String valeur) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [
-            Expanded(child: Text(label)),
-            Text(valeur, style: const TextStyle(fontWeight: FontWeight.bold)),
-          ]),
-        );
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Statistiques'),
-        content: SizedBox(
-          width: 360,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ligne('Effectif', '${resultats.length}'),
-            ligne('Élèves notés', '${moyennes.length}'),
-            ligne('Moyenne de la classe', fmt(moyenneClasse)),
-            ligne('Plus forte moyenne', fmt(plusForte)),
-            ligne('Plus faible moyenne', fmt(plusFaible)),
-            ligne('Moyenne ≥ 10', '$admis'),
-            ligne('Taux de réussite', taux == null ? '-' : '${fmt(taux)} %'),
-          ]),
+
+  Future<void> _statistiques() async {
+    if (anneeId == null || etablissementId == null) return;
+    setState(() => loading = true);
+    try {
+      final client = Supabase.instance.client;
+      final etab = await client.from('etablissements').select()
+          .eq('id', etablissementId!).single();
+      List<int>? logoBytes;
+      if (etab['logo_url'] != null) {
+        try {
+          final r = await http.get(Uri.parse(etab['logo_url']));
+          if (r.statusCode == 200) logoBytes = r.bodyBytes;
+        } catch (_) {}
+      }
+      int ordre(String niveau) {
+        final n = niveau.toLowerCase();
+        if (n.startsWith('6')) return 0;
+        if (n.startsWith('5')) return 1;
+        if (n.startsWith('4')) return 2;
+        if (n.startsWith('3')) return 3;
+        if (n.startsWith('2')) return 4;
+        if (n.startsWith('1') || n.startsWith('p')) return 5;
+        return 6;
+      }
+      final triees = [...classes]
+        ..sort((a, b) {
+          final o = ordre('${a['niveau']}').compareTo(ordre('${b['niveau']}'));
+          return o != 0 ? o : '${a['nom']}'.compareTo('${b['nom']}');
+        });
+      // entrees par classe : liste de [fille, moyenne?]
+      final parClasse = <String, List<List<dynamic>>>{};
+      for (final classe in triees) {
+        final inscriptions = await client.from('inscriptions')
+            .select('eleve_id, eleves(id, sexe)')
+            .eq('classe_id', classe['id']).eq('annee_id', anneeId!);
+        final eleves = [
+          for (final i in inscriptions)
+            if (i['eleves'] != null) Map<String, dynamic>.from(i['eleves']),
+        ];
+        final grille = await client.from('classe_matieres')
+            .select('matiere_id, coefficient, matieres(id, parent_id)')
+            .eq('etablissement_id', etablissementId!)
+            .eq('niveau', classe['niveau']);
+        final coefs = <String, double>{};
+        final parents = <dynamic>{};
+        for (final g in grille) {
+          final m = g['matieres'];
+          if (m != null) {
+            coefs[m['id']] = (g['coefficient'] as num).toDouble();
+            if (m['parent_id'] != null) parents.add(m['parent_id']);
+          }
+        }
+        final notes = await client.from('notes')
+            .select('eleve_id, matiere_id, evaluation, valeur, code')
+            .eq('classe_id', classe['id'])
+            .eq('trimestre', trimestre)
+            .eq('annee_id', anneeId!);
+        final sommes = <String, List<double>>{};
+        for (final n in notes) {
+          if (n['valeur'] != null) {
+            sommes.putIfAbsent('${n['matiere_id']}_${n['evaluation']}', () => [])
+                .add((n['valeur'] as num).toDouble());
+          }
+        }
+        double? moyClasse(String mid, int ev) {
+          final v = sommes['${mid}_$ev'];
+          return (v == null || v.isEmpty) ? null : v.reduce((a, b) => a + b) / v.length;
+        }
+        final parEleve = <String, Map<String, List<double>>>{};
+        for (final n in notes) {
+          double? valeur;
+          if (n['code'] == 'A') {
+            valeur = 0;
+          } else if (n['code'] == 'J') {
+            valeur = moyClasse(n['matiere_id'], n['evaluation']);
+          } else if (n['valeur'] != null) {
+            valeur = (n['valeur'] as num).toDouble();
+          }
+          if (valeur != null) {
+            parEleve.putIfAbsent(n['eleve_id'], () => {})
+                .putIfAbsent(n['matiere_id'], () => []).add(valeur);
+          }
+        }
+        final entrees = <List<dynamic>>[];
+        for (final e in eleves) {
+          double total = 0, totalCoef = 0;
+          final notesEleve = parEleve[e['id']] ?? {};
+          for (final id in notesEleve.keys) {
+            if (parents.contains(id) || !coefs.containsKey(id)) continue;
+            final v = notesEleve[id]!;
+            total += (v.reduce((a, b) => a + b) / v.length) * coefs[id]!;
+            totalCoef += coefs[id]!;
+          }
+          entrees.add(['${e['sexe'] ?? ''}'.startsWith('F'),
+              totalCoef == 0 ? null : total / totalCoef]);
+        }
+        parClasse[classe['id']] = entrees;
+      }
+      Map<String, dynamic> ligneStats(String nom, List<List<dynamic>> e, bool total) {
+        List<double> moys(bool? fille) => [
+          for (final x in e)
+            if (x[1] != null && (fille == null || x[0] == fille)) x[1] as double];
+        int nb(bool? fille, bool Function(List<dynamic>) test) =>
+            e.where((x) => (fille == null || x[0] == fille) && test(x)).length;
+        double? pc(bool? fille) {
+          final m = moys(fille);
+          return m.isEmpty ? null : m.where((v) => v >= 10).length * 100 / m.length;
+        }
+        double? extr(bool? fille, bool max) {
+          final m = moys(fille);
+          return m.isEmpty ? null : m.reduce((a, b) => max ? (a > b ? a : b) : (a < b ? a : b));
+        }
+        final toutes = moys(null);
+        return {
+          'classe': nom, 'total': total,
+          'insG': nb(false, (_) => true), 'insF': nb(true, (_) => true), 'insT': e.length,
+          'evaG': nb(false, (x) => x[1] != null), 'evaF': nb(true, (x) => x[1] != null),
+          'evaT': nb(null, (x) => x[1] != null),
+          'supG': nb(false, (x) => x[1] != null && x[1] >= 10),
+          'supF': nb(true, (x) => x[1] != null && x[1] >= 10),
+          'supT': nb(null, (x) => x[1] != null && x[1] >= 10),
+          'pcG': pc(false), 'pcF': pc(true), 'pcT': pc(null),
+          'thG': nb(false, (x) => x[1] != null && x[1] >= 14),
+          'thF': nb(true, (x) => x[1] != null && x[1] >= 14),
+          'thT': nb(null, (x) => x[1] != null && x[1] >= 14),
+          'moyGen': toutes.isEmpty ? null : toutes.reduce((a, b) => a + b) / toutes.length,
+          'forteG': extr(false, true), 'forteF': extr(true, true),
+          'faibleG': extr(false, false), 'faibleF': extr(true, false),
+        };
+      }
+      final lignes = <Map<String, dynamic>>[];
+      final cycle1 = <List<dynamic>>[], cycle2 = <List<dynamic>>[];
+      for (final classe in triees) {
+        final e = parClasse[classe['id']] ?? [];
+        lignes.add(ligneStats('${classe['nom']}', e, false));
+        (ordre('${classe['niveau']}') <= 3 ? cycle1 : cycle2).addAll(e);
+        final derniereDuCycle1 = ordre('${classe['niveau']}') <= 3 &&
+            triees.where((c) => ordre('${c['niveau']}') <= 3).last == classe;
+        if (derniereDuCycle1) lignes.add(ligneStats('TOTAL 1er Cycle', cycle1, true));
+      }
+      if (cycle2.isNotEmpty) lignes.add(ligneStats('TOTAL 2nd Cycle', cycle2, true));
+      lignes.add(ligneStats('TOTAL GENERAL', [...cycle1, ...cycle2], true));
+      await Printing.layoutPdf(
+        onLayout: (_) => buildStatistiquesPdf(
+          etab: Map<String, dynamic>.from(etab),
+          anneeScolaire: widget.anneeScolaire,
+          logoBytes: logoBytes == null ? null : Uint8List.fromList(logoBytes),
+          trimestre: trimestre,
+          lignes: lignes,
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
-      ),
-    );
+        name: 'statistiques_trimestre_$trimestre.pdf',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur statistiques : $e'), backgroundColor: Colors.red));
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
+
 
   void _detail(Map<String, dynamic> r) {
     final detail = List<Map<String, dynamic>>.from(r['detail']);
