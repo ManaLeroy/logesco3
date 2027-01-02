@@ -21,11 +21,11 @@ Future<Uint8List> buildStatistiquesPdf({
   }
   pw.Widget entete() => pw.Column(children: [
     pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        ligne(txt(etab['nom']), gras: true, taille: 12),
-        ligne('BP ${txt(etab['bp'])} ${txt(etab['ville'])}   Tel  ${txt(etab['telephone'])}'),
-        ligne('e-mail ${txt(etab['email'])}'),
-        ligne('Année Scolaire   $anneeScolaire', gras: true),
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+        ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.right),
+        ligne('BP ${txt(etab['bp'])} ${txt(etab['ville'])}   Tel  ${txt(etab['telephone'])}', align: pw.TextAlign.right),
+        ligne('e-mail ${txt(etab['email'])}', align: pw.TextAlign.right),
+        ligne('Année Scolaire   $anneeScolaire', gras: true, align: pw.TextAlign.right),
       ])),
       pw.SizedBox(width: 130, child: pw.Column(children: [
         if (logo != null) pw.Image(logo, width: 64, height: 64),
@@ -120,13 +120,13 @@ Future<Uint8List> buildStatistiquesPdf({
         ],
       ),
       pw.SizedBox(height: 24),
-      pw.Align(alignment: pw.Alignment.centerRight,
+      pw.Padding(padding: const pw.EdgeInsets.only(right: 42.5), child: pw.Align(alignment: pw.Alignment.centerRight,
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
           pw.Text('Fait à ${txt(etab['ville'])}, le $date', style: const pw.TextStyle(fontSize: 11)),
-          pw.SizedBox(height: 36),
+          pw.SizedBox(height: 2),
           pw.Text("Le Chef d'Etablissement",
             style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-        ])),
+        ]))),
     ]),
   ));
   return doc.save();
