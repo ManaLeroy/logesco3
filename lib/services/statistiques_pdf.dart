@@ -76,7 +76,6 @@ Future<Uint8List> buildStatistiquesPdf({
       pw.Expanded(flex: 10, child: ch('MOY\nGEN')),
       groupe2('PLUS FORTE\nMOYENNE'), groupe2('PLUS FAIBLE\nMOYENNE'),
     ]));
-    child: c(t, gras: true, fond: fond));
 
   List<pw.Widget> rangee(Map<String, dynamic> l) {
     final total = l['total'] == true;
