@@ -65,7 +65,7 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
     final client = Supabase.instance.client;
     final classe = classes.firstWhere((c) => c['id'] == classeId);
     final inscriptions = await client.from('inscriptions')
-        .select('eleve_id, eleves(id, nom, prenom)')
+        .select('eleve_id, redoublant, eleves(id, nom, prenom, matricule, sexe, date_naissance, lieu_naissance, nom_pere, nom_tuteur, contact_parent, photo_url)')
         .eq('classe_id', classeId!).eq('annee_id', anneeId!);
     final eleves = [
       for (final i in inscriptions)
@@ -211,9 +211,18 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
           .eq('classe_id', classeId!).eq('annee_id', anneeId!);
       final eleves = [
         for (final i in inscriptions)
-          if (i['eleves'] != null) Map<String, dynamic>.from(i['eleves']),
+          if (i['eleves'] != null)
+            {...Map<String, dynamic>.from(i['eleves']), 'redoublant': i['redoublant']},
       ]..sort((a, b) => '${a['nom']} ${a['prenom']}'
           .compareTo('${b['nom']} ${b['prenom']}'));
+      var titulaire = '';
+      final principal = await client.from('prof_classe')
+          .select('enseignants(nom, prenom)')
+          .eq('classe_id', classeId!).eq('annee_id', anneeId!).maybeSingle();
+      if (principal?['enseignants'] != null) {
+        final ens = principal!['enseignants'];
+        titulaire = '${ens['nom']} ${ens['prenom'] ?? ''}'.trim();
+      }
       final grille = await client.from('classe_matieres')
           .select('matiere_id, coefficient, matieres(id, nom, parent_id)')
           .eq('etablissement_id', etablissementId!)
@@ -331,12 +340,32 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
             texte2: textesEleve[e['id']]?[id]?[1],
           ));
         }
+        Uint8List? photoBytes;
+        if (e['photo_url'] != null) {
+          try {
+            final r = await http.get(Uri.parse(e['photo_url']));
+            if (r.statusCode == 200) photoBytes = r.bodyBytes;
+          } catch (_) {}
+        }
+        String dateFr(dynamic v) {
+          final t = '${v ?? ''}';
+          final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(t);
+          return m == null ? t : '${m.group(3)}/${m.group(2)}/${m.group(1)}';
+        }
         elevesBulletin.add(EleveBulletin(
           '${e['nom']} ${e['prenom'] ?? ''}'.trim(),
           [
             for (final g in ordreGroupes)
               if (parGroupe[g] != null) GroupeBulletin(g, parGroupe[g]!),
           ],
+          matricule: '${e['matricule'] ?? ''}',
+          sexe: '${e['sexe'] ?? ''}'.startsWith('F') ? 'F' : 'M',
+          naissance: '${dateFr(e['date_naissance'])} ${e['lieu_naissance'] ?? ''}'.trim(),
+          parent: ('${e['nom_tuteur'] ?? ''}'.isNotEmpty
+              ? '${e['nom_tuteur']}' : '${e['nom_pere'] ?? ''}'),
+          contact: '${e['contact_parent'] ?? ''}',
+          redoublant: e['redoublant'] == true,
+          photoBytes: photoBytes,
         ));
       }
       await Printing.layoutPdf(
@@ -348,6 +377,7 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
           effectif: eleves.length,
           trimestre: 'Trimestre $trimestre',
           eleves: elevesBulletin,
+          titulaire: titulaire,
         ),
       );
     } catch (e) {

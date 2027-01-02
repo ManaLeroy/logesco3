@@ -24,7 +24,14 @@ class GroupeBulletin {
 class EleveBulletin {
   final String nom;
   final List<GroupeBulletin> groupes;
-  const EleveBulletin(this.nom, this.groupes);
+  final String matricule, sexe, naissance, parent, contact;
+  final bool redoublant;
+  final Uint8List? photoBytes;
+  const EleveBulletin(this.nom, this.groupes, {
+    this.matricule = '', this.sexe = '', this.naissance = '',
+    this.parent = '', this.contact = '', this.redoublant = false,
+    this.photoBytes,
+  });
 }
 
 String fmtB(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
@@ -311,6 +318,49 @@ pw.Widget _piedBulletin({
   );
   return pw.Column(children: [titres, haut, bas]);
 }
+
+// Haut du bulletin : photo 4x4 cm a gauche, informations, QR 4x4 cm a droite
+pw.Widget _blocEleve(EleveBulletin e, String classe, int effectif, String titulaire) {
+  const cote = 113.4; // 4 cm
+  pw.Widget champ(String libelle, String valeur) => pw.RichText(text: pw.TextSpan(children: [
+    pw.TextSpan(text: '$libelle ', style: const pw.TextStyle(fontSize: 8.5)),
+    pw.TextSpan(text: valeur, style: pw.TextStyle(fontSize: 8.5,
+      fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline)),
+  ]));
+  pw.Widget ligne(List<pw.Widget> champs) => pw.Padding(
+    padding: const pw.EdgeInsets.only(bottom: 7),
+    child: pw.Row(children: [
+      for (var i = 0; i < champs.length; i++) ...[
+        if (i > 0) pw.SizedBox(width: 10),
+        i == 0 ? pw.Expanded(child: champs[i]) : champs[i],
+      ],
+    ]));
+  final photo = e.photoBytes == null ? null : pw.MemoryImage(e.photoBytes!);
+  return pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    pw.Container(width: cote, height: cote,
+      decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.7)),
+      child: photo == null
+        ? pw.Center(child: pw.Text('Photo', style: const pw.TextStyle(fontSize: 9)))
+        : pw.Image(photo, fit: pw.BoxFit.cover)),
+    pw.SizedBox(width: 10),
+    pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      ligne([champ('Noms et Prénoms', e.nom), champ('Classe', classe)]),
+      ligne([champ('Date et lieu de naissance', e.naissance),
+             champ('Sexe', e.sexe), champ('Effectif', '$effectif')]),
+      ligne([champ('Matricule', e.matricule),
+             champ('Redoublant', e.redoublant ? 'Oui' : 'Non'),
+             champ('Titulaire', titulaire)]),
+      ligne([champ('Parent/Tuteur', e.parent), champ('Contact parent', e.contact)]),
+    ])),
+    pw.SizedBox(width: 10),
+    pw.Container(width: cote, height: cote,
+      decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.7)),
+      padding: const pw.EdgeInsets.all(4),
+      child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(),
+        data: '${e.matricule} | ${e.nom} | $classe')),
+  ]);
+}
+
 Future<Uint8List> buildBulletinsPdf({
   required Map<String, dynamic> etab,
   required String anneeScolaire,
@@ -319,6 +369,7 @@ Future<Uint8List> buildBulletinsPdf({
   required int effectif,
   required String trimestre,
   required List<EleveBulletin> eleves,
+  String titulaire = '',
 }) async {
   final doc = pw.Document();
   final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
@@ -348,15 +399,8 @@ Future<Uint8List> buildBulletinsPdf({
         pw.Text('BULLETIN DE NOTES - $trimestre',
             style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-          pw.Text('Nom : ${eleve.nom}',
-              style: const pw.TextStyle(fontSize: 8.5)),
-          pw.Text('Classe : $classe', style: const pw.TextStyle(fontSize: 8.5)),
-          pw.Text('Effectif : $effectif',
-              style: const pw.TextStyle(fontSize: 8.5)),
-        ]),
-        pw.SizedBox(height: 6),
+                      _blocEleve(eleve, classe, effectif, titulaire),
+                      pw.SizedBox(height: 6),
         _tableau(eleve.groupes),
         pw.SizedBox(height: 8),
         _piedBulletin(etab: etab, eleve: eleve, rang: rang, moyGenClasse: moyGenClasse, minMoy: minMoy, maxMoy: maxMoy, nombreMoy: nombreMoy, tauxReussite: tauxReussite),
