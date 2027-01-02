@@ -42,7 +42,6 @@ Future<Uint8List> buildStatistiquesPdf({
     ]),
     pw.SizedBox(height: 8), pw.Divider(thickness: 1.2), pw.SizedBox(height: 10),
   ]);
-  ]);
 
   const bleu = PdfColor.fromInt(0xFFBDD7EE);
   pw.Widget c(String t, {bool gras = false, PdfColor? fond, pw.TextAlign align = pw.TextAlign.center}) => pw.Container(
