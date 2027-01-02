@@ -49,8 +49,33 @@ Future<Uint8List> buildStatistiquesPdf({
     padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 1),
     child: pw.Text(t, textAlign: align,
       style: pw.TextStyle(fontSize: 7, fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal)));
-  pw.Widget h(String t, {int col = 1, int row = 1, PdfColor? fond}) => pw.TableCell(
-    columnSpan: col, rowSpan: row, verticalAlignment: pw.TableCellVerticalAlignment.middle,
+  pw.Widget ch(String t, {PdfColor? fond}) => pw.Container(
+    decoration: pw.BoxDecoration(color: fond, border: pw.Border.all(width: 0.5)),
+    alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 1),
+    child: pw.Text(t, textAlign: pw.TextAlign.center,
+      style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold)));
+  pw.Widget groupe(String t) => pw.Expanded(flex: 30, child: pw.Column(children: [
+    pw.Expanded(child: ch(t)),
+    pw.SizedBox(height: 13, child: pw.Row(children: [
+      pw.Expanded(child: ch('G')), pw.Expanded(child: ch('F')),
+      pw.Expanded(child: ch('T', fond: bleu)),
+    ])),
+  ]));
+  pw.Widget groupe2(String t) => pw.Expanded(flex: 20, child: pw.Column(children: [
+    pw.Expanded(child: ch(t)),
+    pw.SizedBox(height: 13, child: pw.Row(children: [
+      pw.Expanded(child: ch('G')), pw.Expanded(child: ch('F')),
+    ])),
+  ]));
+  pw.Widget enteteTableau() => pw.SizedBox(height: 36, child: pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+      pw.Expanded(flex: 22, child: ch('CLASSES')),
+      groupe('INSCRITS'), groupe('EVALUÉS'), groupe('MOY >= 10'),
+      groupe('% DE\nRÉUSSITE'), groupe('NBRE\nT.H.'),
+      pw.Expanded(flex: 10, child: ch('MOY\nGEN')),
+      groupe2('PLUS FORTE\nMOYENNE'), groupe2('PLUS FAIBLE\nMOYENNE'),
+    ]));
     child: c(t, gras: true, fond: fond));
 
   List<pw.Widget> rangee(Map<String, dynamic> l) {
@@ -86,26 +111,12 @@ Future<Uint8List> buildStatistiquesPdf({
       pw.Text('ETABLISSEMENT : ${txt(etab['nom'])}',
         style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
       pw.SizedBox(height: 10),
+      enteteTableau(),
       pw.Table(
         border: pw.TableBorder.all(width: 0.5),
-        columnWidths: {0: const pw.FlexColumnWidth(2.2),
-          for (var i = 1; i < 21; i++) i: const pw.FlexColumnWidth(1)},
+        columnWidths: {0: const pw.FlexColumnWidth(22),
+          for (var i = 1; i < 21; i++) i: const pw.FlexColumnWidth(10)},
         children: [
-          pw.TableRow(children: [
-            h('CLASSES', row: 2),
-            h('INSCRITS', col: 3), h('EVALUÉS', col: 3), h('MOY >= 10', col: 3),
-            h('% DE\nRÉUSSITE', col: 3), h('NBRE\nT.H.', col: 3),
-            h('MOY\nGEN', row: 2),
-            h('PLUS FORTE\nMOYENNE', col: 2), h('PLUS FAIBLE\nMOYENNE', col: 2),
-          ]),
-          pw.TableRow(children: [
-            h('G'), h('F'), h('T', fond: bleu),
-            h('G'), h('F'), h('T', fond: bleu),
-            h('G'), h('F'), h('T', fond: bleu),
-            h('G'), h('F'), h('T', fond: bleu),
-            h('G'), h('F'), h('T', fond: bleu),
-            h('G'), h('F'), h('G'), h('F'),
-          ]),
           for (final l in lignes) pw.TableRow(children: rangee(l)),
         ],
       ),
