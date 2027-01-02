@@ -44,28 +44,35 @@ Future<Uint8List> buildStatistiquesPdf({
   ]);
 
   const bleu = PdfColor.fromInt(0xFFBDD7EE);
-  pw.Widget c(String t, {bool gras = false, PdfColor? fond}) => pw.Container(
-    color: fond, padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 1),
-    child: pw.Text(t, textAlign: pw.TextAlign.center,
+  pw.Widget c(String t, {bool gras = false, PdfColor? fond, pw.TextAlign align = pw.TextAlign.center}) => pw.Container(
+    color: fond, alignment: pw.Alignment.center,
+    padding: const pw.EdgeInsets.symmetric(vertical: 2, horizontal: 1),
+    child: pw.Text(t, textAlign: align,
       style: pw.TextStyle(fontSize: 7, fontWeight: gras ? pw.FontWeight.bold : pw.FontWeight.normal)));
+  pw.Widget h(String t, {int col = 1, int row = 1, PdfColor? fond}) => pw.TableCell(
+    columnSpan: col, rowSpan: row, verticalAlignment: pw.TableCellVerticalAlignment.middle,
+    child: c(t, gras: true, fond: fond));
 
   List<pw.Widget> rangee(Map<String, dynamic> l) {
     final total = l['total'] == true;
-    final fondT = total ? bleu : bleu;
+    final fondLigne = total ? bleu : null;
     String n(String k) => '${l[k] ?? 0}';
     String pc(String k) => l[k] == null ? '-' : _f((l[k] as num).toDouble());
     return [
-      c('${l['classe']}', gras: total),
-      c(n('insG')), c(n('insF')), c(n('insT'), gras: true, fond: fondT),
-      c(n('evaG')), c(n('evaF')), c(n('evaT'), gras: true, fond: fondT),
-      c(n('supG')), c(n('supF')), c(n('supT'), gras: true, fond: fondT),
-      c(pc('pcG')), c(pc('pcF')), c(pc('pcT'), gras: true, fond: fondT),
-      c(n('thG')), c(n('thF')), c(n('thT'), gras: true, fond: fondT),
-      c(pc('moyGen'), gras: true),
-      c(pc('forteG')), c(pc('forteF')),
-      c(pc('faibleG')), c(pc('faibleF')),
+      c('${l['classe']}', gras: total, fond: fondLigne, align: pw.TextAlign.left),
+      c(n('insG'), fond: fondLigne), c(n('insF'), fond: fondLigne), c(n('insT'), gras: true, fond: bleu),
+      c(n('evaG'), fond: fondLigne), c(n('evaF'), fond: fondLigne), c(n('evaT'), gras: true, fond: bleu),
+      c(n('supG'), fond: fondLigne), c(n('supF'), fond: fondLigne), c(n('supT'), gras: true, fond: bleu),
+      c(pc('pcG'), fond: fondLigne), c(pc('pcF'), fond: fondLigne), c(pc('pcT'), gras: true, fond: bleu),
+      c(n('thG'), fond: fondLigne), c(n('thF'), fond: fondLigne), c(n('thT'), gras: true, fond: bleu),
+      c(pc('moyGen'), gras: true, fond: fondLigne),
+      c(pc('forteG'), fond: fondLigne), c(pc('forteF'), fond: fondLigne),
+      c(pc('faibleG'), fond: fondLigne), c(pc('faibleF'), fond: fondLigne),
     ];
   }
+
+  final maintenant = DateTime.now();
+  final date = '${maintenant.day.toString().padLeft(2, '0')}/${maintenant.month.toString().padLeft(2, '0')}/${maintenant.year}';
 
   final doc = pw.Document();
   doc.addPage(pw.Page(
@@ -85,26 +92,31 @@ Future<Uint8List> buildStatistiquesPdf({
           for (var i = 1; i < 21; i++) i: const pw.FlexColumnWidth(1)},
         children: [
           pw.TableRow(children: [
-            c('Classes', gras: true), c('Inscrits', gras: true), c(''), c(''),
-            c('Evalués', gras: true), c(''), c(''),
-            c('Moy >= 10', gras: true), c(''), c(''),
-            c('% de Réussite', gras: true), c(''), c(''),
-            c('Nbre T.H.', gras: true), c(''), c(''),
-            c('Moy Gen', gras: true),
-            c('Plus Forte Moyenne', gras: true), c(''),
-            c('Plus Faible Moyenne', gras: true), c(''),
+            h('CLASSES', row: 2),
+            h('INSCRITS', col: 3), h('EVALUÉS', col: 3), h('MOY >= 10', col: 3),
+            h('% DE\nRÉUSSITE', col: 3), h('NBRE\nT.H.', col: 3),
+            h('MOY\nGEN', row: 2),
+            h('PLUS FORTE\nMOYENNE', col: 2), h('PLUS FAIBLE\nMOYENNE', col: 2),
           ]),
           pw.TableRow(children: [
-            c(''), c('G', gras: true), c('F', gras: true), c('T', gras: true, fond: bleu),
-            c('G', gras: true), c('F', gras: true), c('T', gras: true, fond: bleu),
-            c('G', gras: true), c('F', gras: true), c('T', gras: true, fond: bleu),
-            c('G', gras: true), c('F', gras: true), c('T', gras: true, fond: bleu),
-            c('G', gras: true), c('F', gras: true), c('T', gras: true, fond: bleu),
-            c(''), c('G', gras: true), c('F', gras: true), c('G', gras: true), c('F', gras: true),
+            h('G'), h('F'), h('T', fond: bleu),
+            h('G'), h('F'), h('T', fond: bleu),
+            h('G'), h('F'), h('T', fond: bleu),
+            h('G'), h('F'), h('T', fond: bleu),
+            h('G'), h('F'), h('T', fond: bleu),
+            h('G'), h('F'), h('G'), h('F'),
           ]),
           for (final l in lignes) pw.TableRow(children: rangee(l)),
         ],
       ),
+      pw.SizedBox(height: 24),
+      pw.Align(alignment: pw.Alignment.centerRight,
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          pw.Text('Fait à ${txt(etab['ville'])}, le $date', style: const pw.TextStyle(fontSize: 11)),
+          pw.SizedBox(height: 36),
+          pw.Text("Le Chef d'Etablissement",
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+        ])),
     ]),
   ));
   return doc.save();

@@ -547,12 +547,19 @@ class _SynthesesScreenState extends State<SynthesesScreen> {
       }
       final lignes = <Map<String, dynamic>>[];
       final cycle1 = <List<dynamic>>[], cycle2 = <List<dynamic>>[];
+      final parNiveau = <String, List<List<dynamic>>>{};
       for (final classe in triees) {
-        final e = parClasse[classe['id']] ?? [];
-        lignes.add(ligneStats('${classe['nom']}', e, false));
-        (ordre('${classe['niveau']}') <= 3 ? cycle1 : cycle2).addAll(e);
-        final derniereDuCycle1 = ordre('${classe['niveau']}') <= 3 &&
-            triees.where((c) => ordre('${c['niveau']}') <= 3).last == classe;
+        parNiveau.putIfAbsent('${classe['niveau']}', () => [])
+            .addAll(parClasse[classe['id']] ?? []);
+      }
+      final niveaux = parNiveau.keys.toList()
+        ..sort((a, b) => ordre(a).compareTo(ordre(b)));
+      for (final niveau in niveaux) {
+        final e = parNiveau[niveau]!;
+        lignes.add(ligneStats(niveau, e, false));
+        (ordre(niveau) <= 3 ? cycle1 : cycle2).addAll(e);
+        final derniereDuCycle1 = ordre(niveau) <= 3 &&
+            niveaux.where((n) => ordre(n) <= 3).last == niveau;
         if (derniereDuCycle1) lignes.add(ligneStats('TOTAL 1er Cycle', cycle1, true));
       }
       if (cycle2.isNotEmpty) lignes.add(ligneStats('TOTAL 2nd Cycle', cycle2, true));
