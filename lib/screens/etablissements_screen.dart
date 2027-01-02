@@ -39,7 +39,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
   Future<void> _ouvrirFormulaire([Map<String, dynamic>? item]) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => EtablissementFormScreen(item: item)),
+      MaterialPageRoute(builder: (_) => EtablissementFormScreen(item: item, superviseur: widget.superviseur)),
     );
     if (changed == true) _load();
   }
@@ -208,7 +208,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
                                         'Chef : ${item['chef_etablissement']}',
                                     ].join('\n')),
                                     isThreeLine: true,
-                                    trailing: !widget.superviseur ? null : PopupMenuButton<String>(
+                                    trailing: !widget.superviseur ? IconButton(icon: const Icon(Icons.edit), onPressed: () => _ouvrirFormulaire(item)) : PopupMenuButton<String>(
                                       onSelected: (v) => v == 'edit' ? _ouvrirFormulaire(item) : v == 'admin' ? _creerAdmin(item) : _delete(item),
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit), title: Text('Modifier'))),
@@ -216,7 +216,7 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
                                         PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete, color: Colors.red), title: Text('Supprimer'))),
                                       ],
                                     ),
-                                    onTap: widget.superviseur ? () => _ouvrirFormulaire(item) : null,
+                                    onTap: () => _ouvrirFormulaire(item),
                                   ),
                                 );
                               },
@@ -232,7 +232,8 @@ class _EtablissementsScreenState extends State<EtablissementsScreen> {
 
 class EtablissementFormScreen extends StatefulWidget {
   final Map<String, dynamic>? item;
-  const EtablissementFormScreen({super.key, this.item});
+  final bool superviseur;
+  const EtablissementFormScreen({super.key, this.item, this.superviseur = true});
   @override
   State<EtablissementFormScreen> createState() => _EtablissementFormScreenState();
 }
@@ -300,6 +301,10 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
         'departement': departement.text.trim(),
         'arrondissement': arrondissement.text.trim(),
       };
+      if (!widget.superviseur) {
+        data.remove('nom');
+        data.remove('numero_immatriculation');
+      }
       if (widget.item == null) {
         await client.from('etablissements').insert(data);
       } else {
@@ -338,11 +343,12 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
     );
   }
 
-  Widget _champ(TextEditingController c, String label, IconData icon) {
+  Widget _champ(TextEditingController c, String label, IconData icon, {bool actif = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
         controller: c,
+        enabled: actif,
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Icon(icon),
@@ -388,9 +394,11 @@ class _EtablissementFormScreenState extends State<EtablissementFormScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                const Text('Logo de l\'établissement (toucher pour importer)'),
                 const SizedBox(height: 16),
-                _champ(nom, "Nom de l'établissement *", Icons.apartment),
-                _champ(immat, "Numéro d'immatriculation", Icons.badge_outlined),
+                _champ(nom, "Nom de l'établissement *", Icons.apartment, actif: widget.superviseur),
+                _champ(immat, "Numéro d'immatriculation", Icons.badge_outlined, actif: widget.superviseur),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final d = await showDatePicker(
