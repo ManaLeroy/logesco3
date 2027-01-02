@@ -32,12 +32,12 @@ Future<Uint8List> buildStatistiquesPdf({
         pw.SizedBox(height: 4),
         ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']), gras: true, taille: 9, align: pw.TextAlign.center),
       ])),
-      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-        ligne(txt(etab['pays']).isEmpty ? 'REPUBLIQUE DU CAMEROUN' : txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.center),
-        ligne(txt(etab['devise']).isEmpty ? 'Paix-Travail-Patrie' : txt(etab['devise']), italique: true, align: pw.TextAlign.center),
-        if (txt(etab['region']).isNotEmpty) ligne("Région de l'${etab['region']}", align: pw.TextAlign.center),
-        if (txt(etab['departement']).isNotEmpty) ligne('Département de ${etab['departement']}', align: pw.TextAlign.center),
-        if (txt(etab['arrondissement']).isNotEmpty) ligne('Arrondissement de ${etab['arrondissement']}', align: pw.TextAlign.center),
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+        ligne(txt(etab['pays']).isEmpty ? 'REPUBLIQUE DU CAMEROUN' : txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.right),
+        ligne(txt(etab['devise']).isEmpty ? 'Paix-Travail-Patrie' : txt(etab['devise']), italique: true, align: pw.TextAlign.right),
+        if (txt(etab['region']).isNotEmpty) ligne("Région de l'${etab['region']}", align: pw.TextAlign.right),
+        if (txt(etab['departement']).isNotEmpty) ligne('Département de ${etab['departement']}', align: pw.TextAlign.right),
+        if (txt(etab['arrondissement']).isNotEmpty) ligne('Arrondissement de ${etab['arrondissement']}', align: pw.TextAlign.right),
       ])),
     ]),
     pw.SizedBox(height: 8), pw.Divider(thickness: 1.2), pw.SizedBox(height: 10),
