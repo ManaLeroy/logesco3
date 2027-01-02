@@ -21,14 +21,27 @@ Future<Uint8List> buildStatistiquesPdf({
   }
   pw.Widget entete() => pw.Column(children: [
     pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-        ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.right),
-        ligne('BP ${txt(etab['bp'])} ${txt(etab['ville'])}   Tel  ${txt(etab['telephone'])}', align: pw.TextAlign.right),
-        ligne('e-mail ${txt(etab['email'])}', align: pw.TextAlign.right),
-        ligne('Année Scolaire   $anneeScolaire', gras: true, align: pw.TextAlign.right),
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        ligne(txt(etab['nom']), gras: true, taille: 12, align: pw.TextAlign.left),
+        ligne('Tél : ${txt(etab['telephone'])}   BP : ${txt(etab['bp'])}', align: pw.TextAlign.left),
+        ligne('e-mail ${txt(etab['email'])}', align: pw.TextAlign.left),
+        ligne('Année Scolaire   $anneeScolaire', gras: true, align: pw.TextAlign.left),
       ])),
       pw.SizedBox(width: 130, child: pw.Column(children: [
         if (logo != null) pw.Image(logo, width: 64, height: 64),
+        pw.SizedBox(height: 4),
+        ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']), gras: true, taille: 9, align: pw.TextAlign.center),
+      ])),
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+        ligne(txt(etab['pays']).isEmpty ? 'REPUBLIQUE DU CAMEROUN' : txt(etab['pays']), gras: true, taille: 11, align: pw.TextAlign.center),
+        ligne(txt(etab['devise']).isEmpty ? 'Paix-Travail-Patrie' : txt(etab['devise']), italique: true, align: pw.TextAlign.center),
+        if (txt(etab['region']).isNotEmpty) ligne("Région de l'${etab['region']}", align: pw.TextAlign.center),
+        if (txt(etab['departement']).isNotEmpty) ligne('Département de ${etab['departement']}', align: pw.TextAlign.center),
+        if (txt(etab['arrondissement']).isNotEmpty) ligne('Arrondissement de ${etab['arrondissement']}', align: pw.TextAlign.center),
+      ])),
+    ]),
+    pw.SizedBox(height: 8), pw.Divider(thickness: 1.2), pw.SizedBox(height: 10),
+  ]);
         pw.SizedBox(height: 4),
         ligne(txt(etab['immatriculation'] ?? etab['numero_immatriculation']), gras: true, taille: 9, align: pw.TextAlign.center),
       ])),
@@ -120,13 +133,20 @@ Future<Uint8List> buildStatistiquesPdf({
         ],
       ),
       pw.SizedBox(height: 24),
-      pw.Padding(padding: const pw.EdgeInsets.only(right: 42.5), child: pw.Align(alignment: pw.Alignment.centerRight,
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-          pw.Text('Fait à ${txt(etab['ville'])}, le $date', style: const pw.TextStyle(fontSize: 11)),
-          pw.SizedBox(height: 2),
-          pw.Text("Le Chef d'Etablissement",
-            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-        ]))),
+      pw.Row(children: [
+        pw.Expanded(child: pw.SizedBox()),
+        pw.SizedBox(width: 130),
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('Fait à ${txt(etab['ville'])}, le $date'),
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 42),
+              child: pw.Text("Le Chef d'Établissement",
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+            ),
+          ]),
+        ),
+      ]),
     ]),
   ));
   return doc.save();
